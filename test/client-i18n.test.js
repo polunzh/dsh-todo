@@ -736,6 +736,102 @@ test("完成与保存反馈包含专属结构、撤销与共享提示音", () =>
   assert.match(SOURCE, /saveQueueRef/, "手动保存与自动保存需要串行化");
 });
 
+test("全量按钮均配备悬停说明（data-tip 或 title），且全局即时气泡挂载与销毁无泄漏", () => {
+  const lines = SOURCE.split("\n");
+  const missing = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const two = `${lines[i]} ${lines[i + 1] || ""}`;
+    const prevTwo = `${lines[i - 1] || ""} ${lines[i]}`;
+    if (/h\(\s*"button"/.test(two) && !/h\(\s*"button"/.test(prevTwo)) {
+      const chunk = lines.slice(i, i + 18).join("\n");
+      if (!/(?:\btitle|"data-tip")\s*:/.test(chunk)) {
+        missing.push(i + 1);
+      }
+    }
+  }
+  assert.deepEqual(missing, [], `以下行号的按钮缺少悬停说明：${missing.join(", ")}`);
+
+  withPlugin({}, (env) => {
+    const docListeners = new Map();
+    const bodyChildren = [];
+    const origCreate = env.document.createElement.bind(env.document);
+    env.document.createElement = (tag) => {
+      const node = origCreate(tag);
+      node.style = { setProperty() {} };
+      node.setAttribute = (k, v) => {
+        node[k] = v;
+      };
+      node.removeAttribute = (k) => {
+        delete node[k];
+      };
+      node.getBoundingClientRect = () => ({ width: 140, height: 28 });
+      return node;
+    };
+    env.document.body = {
+      appendChild(node) {
+        bodyChildren.push(node);
+        node.remove = () => {
+          const idx = bodyChildren.indexOf(node);
+          if (idx >= 0) bodyChildren.splice(idx, 1);
+        };
+        return node;
+      },
+    };
+    env.document.addEventListener = (type, fn) => {
+      const set = docListeners.get(type) || new Set();
+      set.add(fn);
+      docListeners.set(type, set);
+    };
+    env.document.removeEventListener = (type, fn) => {
+      const set = docListeners.get(type);
+      if (set) set.delete(fn);
+    };
+
+    const disposeTip = env.exports.__preview.createGlobalTooltipMount();
+    assert.equal(bodyChildren.length, 1);
+    assert.equal(bodyChildren[0].id, "dsh-todo-tooltip");
+    assert.equal(bodyChildren[0].hidden, true);
+
+    // 模拟鼠标悬停在带原生 title 的按钮上：自动迁移为 data-tip 并打开即时气泡
+    const attrs = new Map([
+      ["title", "打开设置"],
+      ["data-tip-kbd", "⌘⌥J"],
+    ]);
+    const fakeBtn = {
+      tagName: "BUTTON",
+      isConnected: true,
+      getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      removeAttribute: (k) => attrs.delete(k),
+      closest: (sel) => {
+        if (sel.includes(".todo-root")) return { id: "root" };
+        if (sel.includes("[data-tip]")) return fakeBtn;
+        return null;
+      },
+      contains: () => false,
+      getBoundingClientRect: () => ({ left: 200, top: 120, bottom: 150, width: 32, height: 30 }),
+    };
+
+    const overHandlers = [...(docListeners.get("pointerover") || [])];
+    assert.equal(overHandlers.length, 1);
+    overHandlers[0]({ target: fakeBtn, pointerType: "mouse" });
+    assert.equal(attrs.has("title"), false, "原生 title 应被移除以避免系统慢速黄框叠出");
+    assert.equal(attrs.get("data-tip"), "打开设置");
+    // 触发 150ms 首次悬停定时器
+    for (const [, entry] of env.timeouts) entry.callback();
+    env.timeouts.clear();
+    assert.equal(bodyChildren[0].hidden, false);
+    assert.match(bodyChildren[0].innerHTML, /打开设置/);
+    assert.match(bodyChildren[0].innerHTML, /⌘⌥J/);
+
+    disposeTip();
+    assert.equal(bodyChildren.length, 0, "销毁后应移除 #dsh-todo-tooltip 节点");
+    for (const [, set] of docListeners) {
+      assert.equal(set.size, 0, "销毁后应移除全部 document 事件监听");
+    }
+  });
+});
+
 /* ============================ 销毁清理 ============================ */
 
 test("销毁时清理样式、定时器、storage 监听与 locale 注册", () => {

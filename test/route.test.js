@@ -415,7 +415,22 @@ test("GET /todo/api/assets/*.webp serves bundled companion artwork safely", asyn
     return raw;
   }
 
-  for (const file of ["terrarium.webp", "buddy-bichon.webp", "receipt-bichon.webp", "badges-badminton.webp"]) {
+  for (const file of [
+    "terrarium.webp",
+    "terrarium-1.webp",
+    "terrarium-2.webp",
+    "terrarium-3.webp",
+    "terrarium-4.webp",
+    "terrarium-5.webp",
+    "buddy-bichon.webp",
+    "buddy-bichon-1.webp",
+    "buddy-bichon-2.webp",
+    "buddy-bichon-3.webp",
+    "buddy-bichon-4.webp",
+    "buddy-bichon-5.webp",
+    "receipt-bichon.webp",
+    "badges-badminton.webp",
+  ]) {
     const res = await rawCall("GET", `${PREFIX}/assets/${file}`);
     assert.equal(res.status, 200, `${file} should return 200`);
     assert.equal(res.headers["Content-Type"], "image/webp");

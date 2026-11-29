@@ -845,4 +845,79 @@ test("统计与趣味组件派生计算（连胜纪录、生涯等级、热力�
   assert.equal(shouldShowCompanionFloat(idlePom, { funWidget: "buddy", companionFloat: "always" }, { mounted: true, view: "today" }, 0), true);
   assert.equal(shouldShowCompanionFloat(runningPom, { funWidget: "buddy", companionFloat: "off" }, { mounted: false, view: "today" }, 1000), false);
   assert.equal(shouldShowCompanionFloat(runningPom, { funWidget: "none", companionFloat: "always" }, { mounted: false, view: "today" }, 1000), false);
+  assert.equal(
+    shouldShowCompanionFloat(idlePom, { funWidget: "buddy", companionFloat: "off" }, { mounted: true, view: "pomodoro" }, 0, true),
+    true,
+    "点击弹出按钮显式固定（pinned）时，即使在番茄钟页或设为 off 也应立即显示页面内悬浮小窗",
+  );
+});
+
+test("五阶成长演化计算与悬浮小窗双通道显式弹出（Electron 回退 + 双向开关）", async () => {
+  const {
+    EVOLUTION_TIERS,
+    computeCompanionEvolution,
+    computeTerrariumState,
+    toggleCompanionPopout,
+    isCompanionPopoutOpen,
+  } = preview;
+
+  assert.deepEqual(EVOLUTION_TIERS, [0, 180, 600, 1500, 3600]);
+
+  const lv1 = computeCompanionEvolution(0);
+  assert.equal(lv1.stage, 1);
+  assert.equal(lv1.nextStage, 2);
+  assert.equal(lv1.nextHours, 3);
+  assert.equal(lv1.hoursLeft, 3);
+  assert.equal(lv1.stages.filter((s) => s.unlocked).length, 1);
+
+  // 14.5 小时（870 分钟）：处于 Lv.3（10h..25h），距 Lv.4 差 10.5 小时，当前段进度 30%
+  const lv3 = computeCompanionEvolution(870);
+  assert.equal(lv3.stage, 3);
+  assert.equal(lv3.hours, 14.5);
+  assert.equal(lv3.nextStage, 4);
+  assert.equal(lv3.nextHours, 25);
+  assert.equal(lv3.hoursLeft, 10.5);
+  assert.equal(lv3.pct, 30);
+  assert.equal(lv3.stages[2].current, true);
+  assert.equal(lv3.stages[3].unlocked, false);
+  assert.equal(lv3.stages[4].hoursLeft, 45.5);
+
+  const lv5 = computeCompanionEvolution(3900);
+  assert.equal(lv5.stage, 5);
+  assert.equal(lv5.maxed, true);
+  assert.equal(lv5.pct, 100);
+  assert.equal(lv5.nextStage, null);
+
+  // 生态瓶阶段永久跟随生涯累计时长，不因今日 0 番茄退回 Lv.1
+  const terra = computeTerrariumState({ todayCount: 0, goal: 8, totalMinutes: 1600 });
+  assert.equal(terra.stage, 4);
+  assert.equal(terra.stageKey, "pom.terrarium.stage4");
+
+  // 模拟 Electron 宿主：window.documentPictureInPicture 存在但 requestWindow 抛错拒绝
+  const origPip = globalThis.window && globalThis.window.documentPictureInPicture;
+  try {
+    if (globalThis.window) {
+      globalThis.window.documentPictureInPicture = {
+        requestWindow: async () => {
+          throw new Error("NotSupportedError: DocumentPictureInPicture disabled in Electron");
+        },
+      };
+    }
+    assert.equal(isCompanionPopoutOpen(), false);
+    const opened = await toggleCompanionPopout();
+    assert.deepEqual(opened, { open: true, mode: "in-page" }, "PiP 被宿主拒绝时应无缝回退到页面内全局悬浮小窗");
+    assert.equal(isCompanionPopoutOpen(), true);
+    const toastAfterOpen = preview.__internal.dataStore.getToast();
+    assert.ok(toastAfterOpen && toastAfterOpen.message.length > 0, "开启后应弹出显式 Toast 反馈");
+
+    const closed = await toggleCompanionPopout();
+    assert.deepEqual(closed, { open: false, mode: "closed" }, "再次点击应立即收起悬浮小窗");
+    assert.equal(isCompanionPopoutOpen(), false);
+    preview.__internal.dataStore.dismissToast();
+  } finally {
+    if (globalThis.window) {
+      if (origPip === undefined) delete globalThis.window.documentPictureInPicture;
+      else globalThis.window.documentPictureInPicture = origPip;
+    }
+  }
 });

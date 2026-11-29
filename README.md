@@ -42,12 +42,14 @@ An unstarted focus stays quiet; a short or long break shows as soon as it become
 
 ![Short break countdown on the sidebar](./preview/screenshots/sidebar-badge-wide-break.png)
 
-### Pomodoro Workspace, Statistics & Four Companion Modes
-The Pomodoro workspace pairs the countdown ring with five focus analytics modules (Today Harvest Hero with tactile focus stamps, Streak & 6-tier Mastery bar, Goal-guided Trend Chart, 12-week Heatmap × 24h Golden Rhythm Bento, Multi-color Project Investment, and Focus Timeline) alongside four selectable companion widgets:
+### Pomodoro Workspace, 5-Stage Companion Evolution & Analytics
+The Pomodoro workspace pairs the countdown ring with five focus analytics modules alongside four selectable companion widgets, an inline **5-Stage Evolution Stepper** (click any future stage to preview its full artwork and unlock distance), a panoramic **Evolution Gallery**, **instant hover tooltips** across every button, and an explicit **Pop-out Floating Companion** toggle:
+
+![Focus Companion 5-Stage Evolution Gallery (English)](./preview/screenshots/pomodoro-evolution-en.png)
 
 ![Pomodoro Workspace & Glass Terrarium (English)](./preview/screenshots/pomodoro-en.png)
 
-![Dark Mode · Bichon Study Buddy (English)](./preview/screenshots/pomodoro-buddy-dark-en.png)
+![Dark Mode · Bichon Scholar Buddy, Active Pop-out Pod & Instant Tooltip (English)](./preview/screenshots/pomodoro-buddy-dark-en.png)
 
 ![Badminton Legends 3x3 Collector Case (English)](./preview/screenshots/pomodoro-badges-en.png)
 
@@ -106,8 +108,12 @@ Use the top-right **Plugin settings → Appearance → Theme** control. It appli
 - **End alert**: The End alert switch covers Pomodoro endings only and defaults to on. With the notification center plugin (`@polunzh/dsh-task-notifier`) installed, Pomodoro endings are published there and it owns the system notification and chime; dsh-todo's own notification is the fallback when the notification center is absent.
 - **Focus ticking**: While a focus session runs, a soft tick plays once a second, alternating tick and tock. Pausing, breaks, skipping, abandoning, and the final second stay silent — the ending alert takes over. A separate Ticking switch ships on and defaults to on, so you can silence the countdown while keeping the end alerts; its Test button plays three ticks.
 - **Plugin settings, themes & fun companions**: One top-right Plugin settings panel contains Pomodoro timings, sound switches, five locally persisted themes, four focus companion widgets (`terrarium`, `buddy`, `receipt`, `badges`, or `none`), and global floating visibility (`smart`, `always`, or `off`).
-- **Four high-craft companion modes**: Choose between **Glass Terrarium** (five growth stages and four unlockable bonsai species), **Bichon Study Buddy** (fluffy white Bichon in matte cream headphones and a warm terracotta scarf), **Bichon Focus Receipt** (copperplate Bichon crest, sawtooth itemization, verified seal, EAN barcode, and plain-text copy), and **Badminton Legends Case** (`3×3` collector portraits of Lin Dan, Lee Chong Wei, Chen Long, Taufik Hidayat, Peter Gade, Lee Zii Jia, Kento Momota, Chiharu Shida, and Huang Yaqiong unlocked by focus milestones).
-- **Global floating pod & cross-app PiP**: Floats in the corner while reading PDFs or chatting inside DSH, supports drag repositioning and collapsing into a compact pill, and pops out via Chromium `documentPictureInPicture` above external PDF readers.
+- **Four high-craft companion modes & permanent 5-stage evolution**: Cumulative focus hours (`0h → 3h → 10h → 25h → 60h`) permanently advance your companion without resetting daily, and clicking any stage node or the **Evolution Gallery (`✦`)** previews every future stage:
+  - **Glass Terrarium**: Evolves from Morning Sprout → Leafy Sapling → Blooming Canopy → Fruiting Harvest → Ancient Spirit Bonsai Tree.
+  - **Bichon Scholar Buddy**: Advances academically from Elementary Pupil → Undergrad Scholar (Oxford sky-blue cashmere scarf) → Master's Researcher → PhD Candidate → Grand PhD Doctor in midnight-navy mortarboard cap & diploma scroll.
+  - **Bichon Focus Receipt**: Copperplate Bichon crest, 5-tier atelier verification stamps, sawtooth itemization, EAN barcode, and plain-text copy.
+  - **Badminton Legends Case**: `3×3` collector portraits of Lin Dan, Lee Chong Wei, Chen Long, Taufik Hidayat, Peter Gade, Lee Zii Jia, Kento Momota, Chiharu Shida, and Huang Yaqiong with live milestone progress bars and color-portrait preview.
+- **Instant hover tooltips & dual-channel pop-out companion**: Every button displays an instant hover tooltip (with warm-handoff zero delay across adjacent controls and shortcut badges). Clicking the **Pop-out** toggle opens an always-on-top Picture-in-Picture window in Chrome or seamlessly pops out a draggable in-page floating companion pod in Electron / DSH Desktop with active state and toast confirmation.
 - **Rewarding focus analytics**: Today Harvest Hero with goal ring, tactile focus stamps, best-streak record badge, and six-tier lifetime mastery bar; 7d / 30d / All-time trend chart with daily goal line and multi-level drill-down; 12-week heatmap paired with 24-hour golden rhythm detection; multi-color project & task investment; and a vertical focus timeline.
 - **Trustworthy records**: only fully completed pomodoros count toward totals and the daily goal. Abandoning or skipping a focus records the actual minutes as an "interrupted" entry once you have focused for 5 minutes or more, and leaves nothing behind below that. Finishing a break no longer logs a focus session.
 
@@ -170,7 +176,7 @@ Refresh the DeepSeek Harness Web GUI to see the **Todo** entry in the left sideb
 
 ## Development & Testing
 
-Run the full test suite (208 unit and integration tests across storage, recurrence rules, HTTP routes, agent tool, natural language parsing, Pomodoro state machine, companion badges, settings persistence, and bilingual dictionaries):
+Run the full test suite (210 unit and integration tests across storage, recurrence rules, HTTP routes, agent tool, natural language parsing, Pomodoro state machine, 5-stage companion evolution, button hover tooltips, settings persistence, and bilingual dictionaries):
 
 ```bash
 npm test

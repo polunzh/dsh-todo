@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>dsh-todo · 五阶成长演化预期、全量按钮悬停说明与悬浮小窗显式反馈设计图</title>
+  <style>
+    :root {
+      --bg-canvas: #f3f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f7f8fb;
+      --border: #e4e8f0;
+      --border-strong: #cdd4e1;
+      --ink-1: #161b23;
+      --ink-2: #4a5464;
+      --ink-3: #7a8394;
+      --accent: #10a37f;
+      --accent-ink: #08745a;
+      --accent-tint: rgba(16, 163, 127, 0.13);
+      --terra: #4a7ec7;
+      --terra-ink: #2c5b9e;
+      --terra-tint: rgba(74, 126, 199, 0.13);
+      --blue: #3b6fe8;
+      --tip-bg: #181d25;
+      --tip-ink: #f8fafc;
+      --tip-border: rgba(255, 255, 255, 0.13);
+      --tip-kbd: rgba(255, 255, 255, 0.15);
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(15, 23, 42, 0.04);
+      --shadow-float: 0 20px 44px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.09);
+      --shadow-tip: 0 8px 22px rgba(15, 23, 42, 0.26);
+    }
+
+    body[data-theme="dark"] {
+      --bg-canvas: #0e1116;
+      --bg-card: #171b22;
+      --bg-subtle: #1f252f;
+      --border: #28303d;
+      --border-strong: #394355;
+      --ink-1: #eef2f7;
+      --ink-2: #a8b2c2;
+      --ink-3: #758093;
+      --accent: #45c9a5;
+      --accent-ink: #7ce0c3;
+      --accent-tint: rgba(69, 201, 165, 0.17);
+      --terra: #79ace2;
+      --terra-ink: #b1d2f3;
+      --terra-tint: rgba(121, 172, 226, 0.18);
+      --blue: #6b98f7;
+      --tip-bg: #252b37;
+      --tip-ink: #f8fafc;
+      --tip-border: rgba(255, 255, 255, 0.16);
+      --tip-kbd: rgba(255, 255, 255, 0.15);
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.34);
+      --shadow-float: 0 22px 48px rgba(0, 0, 0, 0.58);
+      --shadow-tip: 0 10px 26px rgba(0, 0, 0, 0.54);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: var(--bg-canvas);
+      color: var(--ink-1);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 22px 26px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .page-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .page-head h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 720;
+      letter-spacing: -0.02em;
+    }
+    .page-head span {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    /* ============ SECTION 1: Panoramic 5-Stage Evolution Gallery Modal ============ */
+    .evo-gallery {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 20px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .evo-gallery-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .evo-gallery-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .evo-gallery-title h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+    .career-pill {
+      font-size: 12px;
+      font-weight: 650;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-tint);
+      color: var(--accent-ink);
+    }
+    .career-progress-meta {
+      font-size: 12px;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mini-bar {
+      width: 120px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .mini-bar > i {
+      display: block;
+      height: 100%;
+      width: 58%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .evo-track-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .evo-row-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--ink-2);
+    }
+    .evo-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    .evo-stage-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 8px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+    }
+    .evo-stage-card.is-current {
+      background: var(--bg-card);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-tint);
+    }
+    .evo-stage-card.is-warm-current {
+      background: var(--bg-card);
+      border: 1.5px solid var(--terra);
+      box-shadow: 0 0 0 3px var(--terra-tint);
+    }
+    .evo-thumb {
+      height: 118px;
+      border-radius: 9px;
+      overflow: hidden;
+      position: relative;
+      background: #1c2026;
+    }
+    .evo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .evo-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(20, 25, 34, 0.76);
+      color: #fff;
+      backdrop-filter: blur(6px);
+    }
+    .evo-status {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 650;
+      background: rgba(255, 255, 255, 0.90);
+      color: #161b23;
+    }
+    .evo-status.is-now {
+      background: var(--accent);
+      color: #fff;
+    }
+    body[data-theme="dark"] .evo-status.is-now { color: #052e24; }
+    .evo-status.is-warm-now {
+      background: var(--terra);
+      color: #fff;
+    }
+    .evo-status.is-future {
+      background: rgba(24, 29, 37, 0.78);
+      color: #e2e8f0;
+    }
+    .evo-info strong {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 680;
+      color: var(--ink-1);
+    }
+    .evo-info span {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* ============ SECTION 2: Interactive Cards + Tooltips + Pop-out ============ */
+    .bottom-split {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      padding: 15px 17px 16px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .fun-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fun-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fun-title-wrap h3 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 680;
+    }
+    .fun-tag {
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-tint);
+      color: var(--accent-ink);
+    }
+    .fun-tag.is-warm {
+      background: var(--terra-tint);
+      color: var(--terra-ink);
+    }
+    .fun-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+    }
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      display: inline-grid;
+      place-items: center;
+      position: relative;
+      font-size: 13px;
+    }
+    .icon-btn.is-hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+      color: var(--ink-1);
+    }
+    .icon-btn.is-active {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 0 0 3px rgba(16, 163, 127, 0.10);
+    }
+    .icon-btn.is-active::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .fun-scene {
+      position: relative;
+      height: 212px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #e8f3ef;
+    }
+    .fun-scene img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .preview-banner {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(20, 25, 34, 0.82);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+    .preview-back {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.20);
+      font-size: 10.5px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .live-pill {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #161b23;
+      font-size: 11.5px;
+      font-weight: 620;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+    }
+    body[data-theme="dark"] .live-pill {
+      background: rgba(20, 24, 31, 0.88);
+      color: #f3f5f8;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .live-dot.is-warm { background: var(--terra); }
+
+    /* Inline 5-Stage Evolution Stepper */
+    .evo-stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: var(--bg-subtle);
+      padding: 5px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .evo-step-btn {
+      padding: 5px 4px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .evo-step-btn b {
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--ink-2);
+    }
+    .evo-step-btn small {
+      font-size: 9.5px;
+      color: var(--ink-3);
+    }
+    .evo-step-btn.is-done b { color: var(--accent-ink); }
+    .evo-step-btn.is-warm-done b { color: var(--terra-ink); }
+    .evo-step-btn.is-selected {
+      background: var(--bg-card);
+      border-color: var(--accent);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    .evo-step-btn.is-selected b { color: var(--ink-1); }
+    .evo-step-btn.is-warm-selected {
+      background: var(--bg-card);
+      border-color: var(--terra);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    .evo-step-btn.is-warm-selected b { color: var(--ink-1); }
+
+    .evo-progress-foot {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .evo-progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+    .evo-progress-labels b { color: var(--ink-1); font-weight: 650; }
+    .evo-progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .evo-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    .evo-progress-fill.is-warm { background: var(--terra); }
+
+    /* Right Workspace Stage */
+    .right-stage {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      padding: 15px 18px 18px;
+      position: relative;
+      display: grid;
+      grid-template-columns: 396px 1fr;
+      gap: 18px;
+      overflow: hidden;
+    }
+
+    /* Tooltips */
+    .todo-tooltip {
+      position: absolute;
+      z-index: 40;
+      background: var(--tip-bg);
+      color: var(--tip-ink);
+      border: 1px solid var(--tip-border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 530;
+      white-space: nowrap;
+      box-shadow: var(--shadow-tip);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .todo-tooltip kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 650;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--tip-kbd);
+      color: #e2e8f0;
+    }
+    .todo-tooltip::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: var(--tip-bg);
+      border-right: 1px solid var(--tip-border);
+      border-bottom: 1px solid var(--tip-border);
+      transform: rotate(45deg);
+      bottom: -5px;
+      left: var(--caret-x, 50%);
+      margin-left: -4px;
+    }
+
+    /* Right side timer mini + popped-out pod */
+    .right-notes-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      position: relative;
+    }
+    .timer-strip {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+      position: relative;
+    }
+    .timer-strip-left strong {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-right: 8px;
+    }
+    .timer-strip-left span {
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+    .timer-strip-btns {
+      display: flex;
+      gap: 6px;
+      position: relative;
+    }
+    .btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink-1);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    body[data-theme="dark"] .btn-primary { color: #052e24; }
+
+    .float-pod {
+      width: 248px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--accent);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: var(--shadow-float), 0 0 0 4px var(--accent-tint);
+      margin-bottom: 44px;
+    }
+    .float-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1px 4px 7px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .float-btns { display: inline-flex; gap: 4px; }
+    .float-mini-btn {
+      width: 23px;
+      height: 23px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-2);
+      display: inline-grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    .float-img {
+      height: 118px;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .float-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .float-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px 2px;
+    }
+    .float-clock {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--terra-ink);
+      font-variant-numeric: tabular-nums;
+      display: block;
+    }
+    .float-sub {
+      font-size: 10.5px;
+      color: var(--ink-3);
+      display: block;
+    }
+    .float-play {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--terra);
+      color: #fff;
+      border: none;
+      display: grid;
+      place-items: center;
+    }
+
+    .toast-bar {
+      position: absolute;
+      right: 18px;
+      bottom: 14px;
+      background: var(--tip-bg);
+      color: var(--tip-ink);
+      border: 1px solid var(--tip-border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 550;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-tip);
+    }
+    .toast-ok {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    /* Mobile Responsive (?mode=mobile) */
+    body[data-mode="mobile"] {
+      width: 390px;
+      overflow-x: hidden;
+    }
+    body[data-mode="mobile"] .page {
+      width: 390px;
+      padding: 12px;
+      gap: 12px;
+    }
+    body[data-mode="mobile"] .page-head {
+      flex-direction: column;
+      gap: 2px;
+    }
+    body[data-mode="mobile"] .page-head h1 { font-size: 15px; }
+    body[data-mode="mobile"] .page-head span { font-size: 10.5px; }
+    body[data-mode="mobile"] .evo-gallery { display: none; }
+    body[data-mode="mobile"] .bottom-split {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    body[data-mode="mobile"] .right-stage {
+      grid-template-columns: 1fr;
+      padding: 12px;
+    }
+    body[data-mode="mobile"] .todo-tooltip { display: none; }
+    body[data-mode="mobile"] .timer-strip { display: none; }
+    body[data-mode="mobile"] .float-pod {
+      width: 100%;
+      margin-bottom: 42px;
+    }
+    body[data-mode="mobile"] .toast-bar {
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="page-head">
+      <h1>五阶成长演化全预览 · 全量按钮即时 Hover 说明 · 悬浮小窗双通道显式弹出</h1>
+      <span>生涯累计时长永久演化（不按日清零）· 点击任意阶段即可提前预览未来形态与差额进度</span>
+    </div>
+
+    <!-- 1. Panoramic 5-Stage Evolution Gallery Modal -->
+    <section class="evo-gallery">
+      <div class="evo-gallery-top">
+        <div class="evo-gallery-title">
+          <h2>✦ 专注伴侣成长演化全图鉴（点击卡片右上角「图鉴」展开）</h2>
+          <span class="career-pill">当前累计专注 14.5 小时 · 已达 Lv.3 繁茂期</span>
+        </div>
+        <div class="career-progress-meta">
+          <span>下一阶段 Lv.4（25h）：还差 <b>10.5 小时</b></span>
+          <span class="mini-bar"><i></i></span>
+        </div>
+      </div>
+
+      <!-- Row A: Terrarium 5 Stages -->
+      <div class="evo-track-row">
+        <div class="evo-row-label">
+          <span>微缩生态景观瓶 · 从一株晨露嫩芽长成参天苍翠古木</span>
+          <span>5 个阶段均可随时点击高清预览</span>
+        </div>
+        <div class="evo-grid-5">
+          <div class="evo-stage-card">
+            <div class="evo-thumb">
+              <img src="./art/terrarium-1.webp" alt="Lv.1 破土初芽" />
+              <span class="evo-badge">Lv.1 · 0h</span>
+              <span class="evo-status">已解锁 ✓</span>
+            </div>
+            <div class="evo-info">
+              <strong>破土初芽</strong>
+              <span>火山石苔藓间破土而出的两叶嫩芽与晶莹晨露</span>
+            </div>
+          </div>
+          <div class="evo-stage-card">
+            <div class="evo-thumb">
+              <img src="./art/terrarium-2.webp" alt="Lv.2 舒叶幼苗" />
+              <span class="evo-badge">Lv.2 · 3h</span>
+              <span class="evo-status">已解锁 ✓</span>
+            </div>
+            <div class="evo-info">
+              <strong>舒叶幼苗</strong>
+              <span>抽出柔韧新茎与鲜绿锯齿叶片，根系扎入泥炭</span>
+            </div>
+          </div>
+          <div class="evo-stage-card is-current">
+            <div class="evo-thumb">
+              <img src="./art/terrarium-3.webp" alt="Lv.3 繁枝花苞" />
+              <span class="evo-badge">Lv.3 · 10h</span>
+              <span class="evo-status is-now">当前阶段</span>
+            </div>
+            <div class="evo-info">
+              <strong>繁枝花苞</strong>
+              <span>木质枝冠丰满，绿叶间绽放五瓣白花与花苞</span>
+            </div>
+          </div>
+          <div class="evo-stage-card">
+            <div class="evo-thumb">
+              <img src="./art/terrarium-4.webp" alt="Lv.4 红果盈枝" />
+              <span class="evo-badge">Lv.4 · 25h</span>
+              <span class="evo-status is-future">差 10.5h</span>
+            </div>
+            <div class="evo-info">
+              <strong>红果盈枝</strong>
+              <span>挂满红润透亮传家宝果实，林下萌出小金菇</span>
+            </div>
+          </div>
+          <div class="evo-stage-card">
+            <div class="evo-thumb">
+              <img src="./art/terrarium-5.webp" alt="Lv.5 参天古木" />
+              <span class="evo-badge">Lv.5 · 60h</span>
+              <span class="evo-status is-future">殿堂终极</span>
+            </div>
+            <div class="evo-info">
+              <strong>参天古木奇观</strong>
+              <span>虬根盘石、苔阶石灯、繁花红果与流萤交织</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row B: Bichon 5 Academic Stages -->
+      <div class="evo-track-row">
+        <div class="evo-row-label">
+          <span>书房求学小比熊 · 从启蒙小学童一路深造至戴上博士帽（清雅学院雾蓝羊绒围巾 · 零绿色书房）</span>
+          <span>小学童 → 本科生 → 硕士生 → 博士候选人 → 满贯大博士 🎓</span>
+        </div>
+        <div class="evo-grid-5">
+          <div class="evo-stage-card">
+            <div class="evo-thumb">
+              <img src="./art/buddy-bichon-1.webp" alt="Lv.1 启蒙小学童" />
+              <span class="evo-badge">Lv.1 · 0h</span>
+              <span class="evo-status">已解锁 ✓</span>
+            </div>
+            <div class="evo-info">
+              <strong>启蒙小学童</strong>
+              <span>朝阳初升，系柔和奶黄小领巾趴桌张望，配练习本与温牛奶</span>
+            </div>
+          </div>
+          <div class="evo-stage-card">
+            <div class="evo-thumb">
+              <img src="./art/buddy-bichon-2.webp" alt="Lv.2 本科伴读生" />
+              <span class="evo-badge">Lv.2 · 3h</span>
+              <span class="evo-status">已解锁 ✓</span>
+            </div>
+            <div class="evo-info">
+              <strong>本科伴读生</strong>
+              <span>暮色晚霞，戴哑光米白耳机与清雅学院雾蓝羊绒围巾苦读</span>
+            </div>
+          </div>
+          <div class="evo-stage-card is-warm-current">
+            <div class="evo-thumb">
+              <img src="./art/buddy-bichon-3.webp" alt="Lv.3 硕士研究生" />
+              <span class="evo-badge">Lv.3 · 10h</span>
+              <span class="evo-status is-warm-now">当前学位</span>
+            </div>
+            <div class="evo-info">
+              <strong>硕士研究生</strong>
+              <span>星夜弯月，架起圆框眼镜、围学院雾蓝细纹围巾精研文献</span>
+            </div>
+          </div>
+          <div class="evo-stage-card">
+            <div class="evo-thumb">
+              <img src="./art/buddy-bichon-4.webp" alt="Lv.4 博士候选人" />
+              <span class="evo-badge">Lv.4 · 25h</span>
+              <span class="evo-status is-future">差 10.5h</span>
+            </div>
+            <div class="evo-info">
+              <strong>博士候选人</strong>
+              <span>穿米白学院针织背心系雾蓝领结，手冲咖啡与暖光书墙攻坚</span>
+            </div>
+          </div>
+          <div class="evo-stage-card">
+            <div class="evo-thumb">
+              <img src="./art/buddy-bichon-5.webp" alt="Lv.5 满贯大博士" />
+              <span class="evo-badge">Lv.5 · 60h</span>
+              <span class="evo-status is-future">博士毕业 🎓</span>
+            </div>
+            <div class="evo-info">
+              <strong>满贯大博士 🎓</strong>
+              <span>头戴深海蓝博士帽、披雾蓝丝绒垂布博士服，手伴学位卷轴</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Companion Cards: Inline Future Stage Preview + Instant Tooltips + Pop-out Pod -->
+    <div class="bottom-split">
+      <!-- Left Card: Terrarium inline previewing Lv.5 Ancient Tree -->
+      <div class="card">
+        <div class="fun-head">
+          <div class="fun-title-wrap">
+            <h3>微缩生态景观瓶</h3>
+            <span class="fun-tag">预览 Lv.5 终极形态</span>
+          </div>
+          <div class="fun-tools">
+            <button class="icon-btn is-hover" aria-label="演化图鉴">✦</button>
+            <button class="icon-btn" aria-label="悬浮小窗">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="12" y="10" width="7" height="6" rx="1" fill="currentColor" fill-opacity="0.2"/></svg>
+            </button>
+            <button class="icon-btn" aria-label="设置">⚙</button>
+            <div class="todo-tooltip" style="right: 0; bottom: 36px; --caret-x: 24%;">
+              打开成长演化全图鉴（一览全部阶段与进度）
+            </div>
+          </div>
+        </div>
+
+        <div class="fun-scene">
+          <img src="./art/terrarium-5.webp" alt="预览 Lv.5 参天古木奇观" />
+          <div class="preview-banner">
+            <span>✦ 未来预览 · Lv.5 参天古木（差 45.5h）</span>
+            <span class="preview-back">回到当前</span>
+          </div>
+        </div>
+
+        <!-- Inline 5-node stepper -->
+        <div class="evo-stepper">
+          <div class="evo-step-btn is-done"><b>① 初芽</b><small>已达成</small></div>
+          <div class="evo-step-btn is-done"><b>② 幼苗</b><small>已达成</small></div>
+          <div class="evo-step-btn is-done"><b>③ 花苞</b><small>当前</small></div>
+          <div class="evo-step-btn"><b>④ 红果</b><small>25h</small></div>
+          <div class="evo-step-btn is-selected"><b>⑤ 古木</b><small>预览中</small></div>
+        </div>
+
+        <div class="evo-progress-foot">
+          <div class="evo-progress-labels">
+            <span>当前累计 <b>14.5h</b> / 殿堂目标 <b>60h</b></span>
+            <span>下一阶 Lv.4 红果盈枝（58%）</span>
+          </div>
+          <div class="evo-progress-track">
+            <div class="evo-progress-fill" style="width: 58%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Workspace: Bichon Card + Active Pop-out Toggle + Hover Tooltips + Floating Pod -->
+      <div class="right-stage">
+        <div class="card" style="margin: 0;">
+          <div class="fun-head">
+            <div class="fun-title-wrap">
+              <h3>书房求学小比熊</h3>
+              <span class="fun-tag is-warm">预览 Lv.5 满贯大博士 🎓</span>
+            </div>
+            <div class="fun-tools">
+              <button class="icon-btn" aria-label="演化图鉴">✦</button>
+              <button class="icon-btn is-active" aria-label="收起悬浮小窗">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="12" y="10" width="7" height="6" rx="1" fill="currentColor" fill-opacity="0.35"/></svg>
+              </button>
+              <button class="icon-btn" aria-label="设置">⚙</button>
+              <div class="todo-tooltip" style="right: -8px; bottom: 36px; --caret-x: 62%;">
+                收起悬浮伴侣小窗（当前已开启）
+              </div>
+            </div>
+          </div>
+
+          <div class="fun-scene" style="background: #1b2230;">
+            <img src="./art/buddy-bichon-5.webp" alt="预览 Lv.5 满贯大博士" />
+            <div class="preview-banner">
+              <span>✦ 未来预览 · Lv.5 满贯大博士（差 45.5h）</span>
+              <span class="preview-back">回到当前</span>
+            </div>
+          </div>
+
+          <div class="evo-stepper">
+            <div class="evo-step-btn is-warm-done"><b>① 启蒙</b><small>已达成</small></div>
+            <div class="evo-step-btn is-warm-done"><b>② 本科</b><small>已达成</small></div>
+            <div class="evo-step-btn is-warm-done"><b>③ 硕士</b><small>当前</small></div>
+            <div class="evo-step-btn"><b>④ 博研</b><small>25h</small></div>
+            <div class="evo-step-btn is-warm-selected"><b>⑤ 博士</b><small>预览中</small></div>
+          </div>
+
+          <div class="evo-progress-foot">
+            <div class="evo-progress-labels">
+              <span>距 <b>Lv.4 博士候选人</b> 还差 10.5 小时</span>
+              <span><b>14.5h</b> / 25h</span>
+            </div>
+            <div class="evo-progress-track">
+              <div class="evo-progress-fill is-warm" style="width: 58%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-notes-col">
+          <div class="timer-strip">
+            <div class="timer-strip-left">
+              <strong>05:00</strong>
+              <span>短休 · 第 4/4 个专注</span>
+            </div>
+            <div class="timer-strip-btns">
+              <button class="btn btn-primary">▷ 继续</button>
+              <button class="btn">⏭ 跳过</button>
+              <div class="todo-tooltip" style="left: -12px; bottom: 38px; --caret-x: 42%;">
+                继续当前倒计时 <kbd>⌘⌥P</kbd>
+              </div>
+            </div>
+          </div>
+
+          <!-- Popped-out Companion Pod -->
+          <div class="float-pod">
+            <div class="float-bar">
+              <span>⋮⋮ 书房求学小比熊 · 硕士生</span>
+              <span class="float-btns">
+                <span class="float-mini-btn">−</span>
+                <span class="float-mini-btn">×</span>
+              </span>
+            </div>
+            <div class="float-img">
+              <img src="./art/buddy-bichon-3.webp" alt="Floating Bichon" />
+            </div>
+            <div class="float-foot">
+              <div>
+                <span class="float-clock">05:00</span>
+                <span class="float-sub">Lv.3 硕士生 · 差 10.5h 升准博士</span>
+              </div>
+              <button class="float-play">▷</button>
+            </div>
+          </div>
+
+          <div class="toast-bar">
+            <span class="toast-ok">✓</span>
+            <span>已开启悬浮伴侣小窗 · 可拖拽位置，切去读 PDF 或对话页持续陪伴</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get("theme") === "dark") document.body.setAttribute("data-theme", "dark");
+    if (params.get("mode") === "mobile") document.body.setAttribute("data-mode", "mobile");
+  </script>
+</body>
+</html>

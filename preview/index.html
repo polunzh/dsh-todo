@@ -418,9 +418,14 @@
         document.documentElement.style.colorScheme = "dark";
       }
 
+      const stageParam = Number(params.get("stage"));
       window.__dshTodoPreview = {
         locale: targetLocale,
         view: targetView,
+        previewStage: Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= 5 ? stageParam : null,
+        galleryOpen: params.get("gallery") === "1",
+        popoutOpen: params.get("popout") === "1",
+        hoverSelector: params.get("hover") || "",
       };
 
       /* ------------------------------------------------------------------ */
