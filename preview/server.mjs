@@ -26,6 +26,7 @@ const contentTypeByExt = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml; charset=utf-8",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".txt": "text/plain; charset=utf-8",
 };
 
@@ -41,6 +42,8 @@ const fixed = new Map([
 
 function resolveTarget(pathname) {
   if (fixed.has(pathname)) return fixed.get(pathname);
+  const assetMatch = /^\/todo\/api\/assets\/([a-z0-9-]+\.webp)$/.exec(pathname);
+  if (assetMatch) return join(root, "assets", assetMatch[1]);
   let decoded;
   try {
     decoded = decodeURIComponent(pathname);

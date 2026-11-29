@@ -385,7 +385,16 @@ test("action=add accepts structured recurrence params", async () => {
 
 test("action=settings updates pomodoro settings", async () => {
   const result = await executeTodoAction(
-    { action: "settings", focusMinutes: 50, shortBreakMinutes: 8, completeSound: false, tickSound: false, theme: "navy-blue" },
+    {
+      action: "settings",
+      focusMinutes: 50,
+      shortBreakMinutes: 8,
+      completeSound: false,
+      tickSound: false,
+      theme: "navy-blue",
+      funWidget: "badges",
+      companionFloat: "always",
+    },
     opts,
   );
   assert.equal(result.ok, true);
@@ -394,6 +403,8 @@ test("action=settings updates pomodoro settings", async () => {
   assert.equal(result.settings.tickSound, false);
   assert.equal(result.settings.completeSound, false);
   assert.equal(result.settings.theme, "navy-blue");
+  assert.equal(result.settings.funWidget, "badges");
+  assert.equal(result.settings.companionFloat, "always");
   assert.match(result.summary, /番茄设置/);
   assert.equal(readState(opts).settings.focusMinutes, 50);
 

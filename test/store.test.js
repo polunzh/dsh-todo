@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 import {
+  COMPANION_FLOATS,
   DEFAULT_SETTINGS,
+  FUN_WIDGETS,
   THEMES,
   LIMITS,
   StoreError,
@@ -757,4 +759,42 @@ test("recurring tasks carry focusMinutes into the next occurrence", () => {
   );
   const { next } = toggleTask({ id: task.id, done: true }, { dataDir: testDir, today: "2026-11-26" });
   assert.equal(next.focusMinutes, 15);
+});
+
+test("funWidget and companionFloat default, normalize, validate, and persist", () => {
+  const initial = readState({ dataDir: testDir });
+  assert.equal(initial.settings.funWidget, "terrarium");
+  assert.equal(initial.settings.companionFloat, "smart");
+  assert.deepEqual(FUN_WIDGETS, ["terrarium", "buddy", "receipt", "badges", "none"]);
+  assert.deepEqual(COMPANION_FLOATS, ["smart", "always", "off"]);
+
+  for (const widget of FUN_WIDGETS) {
+    const saved = updateSettings({ funWidget: widget }, { dataDir: testDir });
+    assert.equal(saved.funWidget, widget);
+    assert.equal(readState({ dataDir: testDir }).settings.funWidget, widget);
+  }
+  for (const floatMode of COMPANION_FLOATS) {
+    const saved = updateSettings({ companionFloat: floatMode }, { dataDir: testDir });
+    assert.equal(saved.companionFloat, floatMode);
+    assert.equal(readState({ dataDir: testDir }).settings.companionFloat, floatMode);
+  }
+
+  for (const bad of ["cat", "", null, 123]) {
+    assert.throws(
+      () => updateSettings({ funWidget: bad }, { dataDir: testDir }),
+      (err) => err instanceof StoreError && err.code === "invalid-settings",
+    );
+    assert.throws(
+      () => updateSettings({ companionFloat: bad }, { dataDir: testDir }),
+      (err) => err instanceof StoreError && err.code === "invalid-settings",
+    );
+  }
+
+  const state = readState({ dataDir: testDir });
+  state.settings.funWidget = "corrupted-widget";
+  state.settings.companionFloat = "corrupted-float";
+  writeState(state, { dataDir: testDir });
+  const normalized = readState({ dataDir: testDir });
+  assert.equal(normalized.settings.funWidget, "terrarium");
+  assert.equal(normalized.settings.companionFloat, "smart");
 });

@@ -15,6 +15,10 @@ test("preview static assets exist and are non-empty", () => {
     "preview/vendor/react-dom.production.min.js",
     "icon.svg",
     "scripts/screenshot.mjs",
+    "assets/terrarium.webp",
+    "assets/buddy-bichon.webp",
+    "assets/receipt-bichon.webp",
+    "assets/badges-badminton.webp",
   ];
   for (const rel of req) {
     const full = resolve(root, rel);
@@ -41,6 +45,10 @@ test("preview server serves index.html and vendored react", async () => {
     const resIcon = await fetch(`${url}icon.svg`);
     assert.equal(resIcon.status, 200);
     assert.equal(resIcon.headers.get("content-type"), "image/svg+xml; charset=utf-8");
+
+    const resWebp = await fetch(`${url}todo/api/assets/badges-badminton.webp`);
+    assert.equal(resWebp.status, 200);
+    assert.equal(resWebp.headers.get("content-type"), "image/webp");
 
     const res404 = await fetch(`${url}non-existent-file.xyz`);
     assert.equal(res404.status, 404);

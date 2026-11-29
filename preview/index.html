@@ -372,6 +372,14 @@
       const todoTheme = ["studio-vivid", "deep-teal", "warm-orange", "navy-blue", "rose-warm-gray"].includes(requestedTodoTheme)
         ? requestedTodoTheme
         : "studio-vivid";
+      const requestedFun = params.get("fun");
+      const funWidget = ["terrarium", "buddy", "receipt", "badges", "none"].includes(requestedFun)
+        ? requestedFun
+        : "terrarium";
+      const requestedFloat = params.get("float");
+      const companionFloat = ["smart", "always", "off"].includes(requestedFloat)
+        ? requestedFloat
+        : "smart";
       const rawMode = params.get("mode");
       const mode =
         rawMode === "header" ? "header" : rawMode === "rail" ? "rail" : rawMode === "sidebar" ? "sidebar" : "panel";
@@ -637,13 +645,24 @@
         [-1, -2, "t-02", 25, true],
         [-1, -1, "t-08", 25, true],
         [-1, -0.5, "t-01", 25, true],
+        [-1, 12.5, "t-03", 25, true],
         [-2, -3, "t-03", 25, true],
         [-2, -1.5, null, 25, true],
+        [-2, 1.5, "t-01", 25, true],
+        [-2, 3.0, "t-02", 25, true],
         [-3, -2, "t-02", 25, true],
         [-4, -2.5, "t-01", 25, true],
         [-4, -1, "t-03", 25, false, 9],
         [-5, -2, "t-08", 25, true],
+        [-6, -2.5, "t-01", 25, true],
         [-6, -1.5, "t-01", 25, true],
+        [-6, -0.5, "t-02", 25, true],
+        [-6, 0.5, "t-02", 25, true],
+        [-6, 1.5, "t-03", 25, true],
+        [-6, 3.0, "t-03", 25, true],
+        [-6, 4.5, "t-08", 25, true],
+        [-6, 6.0, "t-08", 25, true],
+        [-6, 7.5, "t-01", 25, true],
         [-7, -2, "t-02", 25, true],
         [-8, -3, "t-03", 25, true],
         [-9, -1, null, 25, true],
@@ -691,6 +710,8 @@
           tickSound: true,
           dailyGoal: 8,
           theme: todoTheme,
+          funWidget,
+          companionFloat,
         },
       };
 

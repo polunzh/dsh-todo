@@ -21,6 +21,7 @@
     "manifestVersion": 1
   },
   "files": [
+    "assets",
     "lib",
     "locale",
     "preview/screenshots",

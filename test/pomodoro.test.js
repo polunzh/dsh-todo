@@ -743,3 +743,106 @@ test("sessionMinutesOf 按任务级时长落账，休息与默认走设置值", 
   const longBreak = { mode: "long", focusMinutes: null };
   assert.equal(roundMinutesOf(longBreak, DEFAULT_SETTINGS), 15, "长休按长休时长");
 });
+
+test("统计与趣味组件派生计算（连胜纪录、生涯等级、热力图、节律、九星徽章、小票与全局悬浮）", () => {
+  const {
+    computeStats,
+    computeMastery,
+    buildHeatmap,
+    computeFocusRhythm,
+    computeProjectShare,
+    evaluateBadges,
+    buildTodayReceipt,
+    shouldShowCompanionFloat,
+  } = preview;
+
+  const today = "2026-11-29";
+  const sessions = [];
+  let seq = 1;
+  const pushSession = (dateStr, hour, min, taskId = "t-1", completed = true, actualMinutes = 25) => {
+    const start = new Date(`${dateStr}T${String(hour).padStart(2, "0")}:10:00`).getTime();
+    const s = {
+      id: `s-${seq++}`,
+      taskId,
+      kind: "focus",
+      startedAt: start,
+      endedAt: start + (completed ? min : actualMinutes) * 60000,
+      minutes: min,
+      completed,
+    };
+    if (!completed) s.actualMinutes = actualMinutes;
+    sessions.push(s);
+  };
+
+  // 连续 7 天专注（2026-11-23 .. 2026-11-29），其中周日 2026-11-29 达成 9 个超额完成 + 早鸟 + 夜航
+  ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"].forEach((d) => {
+    pushSession(d, 10, 25);
+  });
+  // 周六 2026-11-28 补齐 4 个零中断番茄 -> 触发谌龙、李梓嘉、志田千阳
+  pushSession("2026-11-28", 11, 25);
+  pushSession("2026-11-28", 14, 25);
+  pushSession("2026-11-28", 15, 25);
+  // 周日 2026-11-29（今天）：9 个完整番茄（含 08:10 早鸟与 21:10 夜航）+ 1 个中断
+  [8, 9, 10, 11, 13, 14, 15, 16, 21].forEach((hr) => pushSession(today, hr, 25, "t-1", true));
+  pushSession(today, 17, 25, "t-2", false, 12);
+
+  const stats = computeStats(sessions, today, 8);
+  assert.equal(stats.todayCount, 9);
+  assert.equal(stats.streak, 7);
+  assert.equal(stats.bestStreak, 7);
+  assert.equal(stats.isNewRecord, true);
+
+  const mastery = computeMastery(3100);
+  assert.equal(mastery.tier, 4);
+  assert.equal(mastery.key, "pom.mastery.4");
+
+  const heatmap = buildHeatmap(stats.byDayMap, today, 8);
+  assert.equal(heatmap.cells.length, 84);
+  assert.ok(heatmap.activeDays >= 7);
+  assert.equal(heatmap.peakCount, 9);
+
+  const rhythm = computeFocusRhythm(sessions);
+  assert.equal(rhythm.buckets.length, 12);
+  assert.ok(rhythm.totalMinutes > 0);
+  assert.ok(rhythm.peakShare > 0);
+
+  const share = computeProjectShare(
+    sessions,
+    [
+      { id: "t-1", projectId: "p-1" },
+      { id: "t-2", projectId: null },
+    ],
+    [{ id: "p-1", name: "工作", color: "tomato" }],
+    { from: today, to: today },
+  );
+  assert.equal(share.items.length, 2);
+  assert.equal(share.items[0].color, "tomato");
+
+  const badges = evaluateBadges(sessions, today, 8);
+  assert.equal(badges.length, 9);
+  const byId = Object.fromEntries(badges.map((b) => [b.id, b]));
+  assert.equal(byId.lcw.unlocked, true, "7 天连胜应点亮李宗伟");
+  assert.equal(byId.chenlong.unlocked, true, "零中断四连应点亮谌龙");
+  assert.equal(byId.taufik.unlocked, true, "超额完成应点亮陶菲克");
+  assert.equal(byId.lzj.unlocked, true, "单日四连应点亮李梓嘉");
+  assert.equal(byId.momota.unlocked, true, "09:00 前完成应点亮桃田贤斗");
+  assert.equal(byId.shida.unlocked, true, "周末四番应点亮志田千阳");
+  assert.equal(byId.hyq.unlocked, true, "21:00 后完成应点亮黄雅琼");
+  assert.equal(byId.lindan.unlocked, false, "未满 100 个时林丹保持待点亮");
+  assert.equal(byId.gade.unlocked, false, "未满 50 小时时盖德保持待点亮");
+
+  const receipt = buildTodayReceipt(sessions, [{ id: "t-1", title: "审阅路线图" }, { id: "t-2", title: "边界测试" }], today, stats, 0);
+  assert.equal(receipt.serial, "#20261129-09");
+  assert.match(receipt.plainText, /BICHON FOCUS ATELIER/);
+  assert.equal(receipt.rows.length, 2);
+
+  // 全局悬浮显隐策略：smart 仅活跃时显示，在番茄钟视图内自动隐身
+  const idlePom = freshPomodoro(DEFAULT_SETTINGS);
+  const runningPom = { ...idlePom, running: true, endsAt: 60000 };
+  assert.equal(shouldShowCompanionFloat(idlePom, { funWidget: "buddy", companionFloat: "smart" }, { mounted: false, view: "today" }, 0), false);
+  assert.equal(shouldShowCompanionFloat(runningPom, { funWidget: "buddy", companionFloat: "smart" }, { mounted: false, view: "today" }, 1000), true);
+  assert.equal(shouldShowCompanionFloat(runningPom, { funWidget: "buddy", companionFloat: "smart" }, { mounted: true, view: "pomodoro" }, 1000), false);
+  assert.equal(shouldShowCompanionFloat(idlePom, { funWidget: "buddy", companionFloat: "always" }, { mounted: true, view: "today" }, 0), true);
+  assert.equal(shouldShowCompanionFloat(runningPom, { funWidget: "buddy", companionFloat: "off" }, { mounted: false, view: "today" }, 1000), false);
+  assert.equal(shouldShowCompanionFloat(runningPom, { funWidget: "none", companionFloat: "always" }, { mounted: false, view: "today" }, 1000), false);
+});

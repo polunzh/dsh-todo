@@ -1,4 +1,4 @@
-[English](./README.md) | **简体中文**
+**English** | [简体中文](./README.zh-CN.md)
 
 # dsh-todo
 
@@ -24,10 +24,10 @@ Studio Vivid green is the default brand accent. Five persistent themes—Studio 
 ### Calendar View
 ![Calendar View](./preview/screenshots/calendar.png)
 
-### Always-visible timer in the conversation header
-The timer sits at the top right of every conversation, just before the host sidebar control: its second-precision countdown stays legible while the bound task, pause and skip remain within view as you chat.
+### Always-visible timer & floating companion
+The timer sits at the top right of every conversation, while the draggable **Global Floating Companion Pod** accompanies you across PDF reading, code browsing, and chat views (with one-click collapse to an edge pill and cross-app Picture-in-Picture pop-out).
 
-![Pomodoro timer in the conversation header](./preview/screenshots/header-timer-en.png)
+![Pomodoro timer and floating Bichon companion](./preview/screenshots/header-timer-en.png)
 
 ### Second-precision countdown on the sidebar icon
 The remaining time sits under the to-do icon and ticks every second, so the logo stays fully visible while the sidebar is collapsed.
@@ -42,12 +42,16 @@ An unstarted focus stays quiet; a short or long break shows as soon as it become
 
 ![Short break countdown on the sidebar](./preview/screenshots/sidebar-badge-wide-break.png)
 
-### Pomodoro Timer & Focus Stats
-![Pomodoro View](./preview/screenshots/pomodoro.png)
+### Pomodoro Workspace, Statistics & Four Companion Modes
+The Pomodoro workspace pairs the countdown ring with five focus analytics modules (Today Harvest Hero with tactile focus stamps, Streak & 6-tier Mastery bar, Goal-guided Trend Chart, 12-week Heatmap × 24h Golden Rhythm Bento, Multi-color Project Investment, and Focus Timeline) alongside four selectable companion widgets:
 
-![30-day range](./preview/screenshots/pomodoro-stats-30d.png)
+![Pomodoro Workspace & Glass Terrarium (English)](./preview/screenshots/pomodoro-en.png)
 
-![A selected single day](./preview/screenshots/pomodoro-stats-day.png)
+![Dark Mode · Bichon Study Buddy (English)](./preview/screenshots/pomodoro-buddy-dark-en.png)
+
+![Badminton Legends 3x3 Collector Case (English)](./preview/screenshots/pomodoro-badges-en.png)
+
+![Bichon Focus Atelier Thermal Receipt (English)](./preview/screenshots/pomodoro-receipt-en.png)
 
 ### Completion sound and alerts
 In Plugin settings, Completion covers checking off a task, End alert covers the Pomodoro ending, and Ticking covers the focus countdown only. Each switch has its own Test button and all three default to on.
@@ -101,8 +105,10 @@ Use the top-right **Plugin settings → Appearance → Theme** control. It appli
 - **Completion sound**: Checking off a task plays one soft ding alongside the completion toast; unchecking, failures and deletion stay silent. A separate Completion switch defaults to on and never affects the Pomodoro end sound; its Test button plays that ding immediately. Older saved state migrates to on.
 - **End alert**: The End alert switch covers Pomodoro endings only and defaults to on. With the notification center plugin (`@polunzh/dsh-task-notifier`) installed, Pomodoro endings are published there and it owns the system notification and chime; dsh-todo's own notification is the fallback when the notification center is absent.
 - **Focus ticking**: While a focus session runs, a soft tick plays once a second, alternating tick and tock. Pausing, breaks, skipping, abandoning, and the final second stay silent — the ending alert takes over. A separate Ticking switch ships on and defaults to on, so you can silence the countdown while keeping the end alerts; its Test button plays three ticks.
-- **Plugin settings & themes**: One top-right Plugin settings panel contains Pomodoro timings, completion sound, end alert, ticking, goals, and the single Appearance control for five locally persisted themes. Studio Vivid green is the default; the picker works with keyboard navigation, click-outside dismissal, and host light/dark mode.
-- **Focus stats**: switch the right-hand panel between 7 days, 30 days and all time; the 30-day view aggregates by week and all time by month. Click a bar to drill down (month → week → day), and selecting a day makes the task breakdown and focus log follow it. A per-task/project breakdown and streak sit alongside.
+- **Plugin settings, themes & fun companions**: One top-right Plugin settings panel contains Pomodoro timings, sound switches, five locally persisted themes, four focus companion widgets (`terrarium`, `buddy`, `receipt`, `badges`, or `none`), and global floating visibility (`smart`, `always`, or `off`).
+- **Four high-craft companion modes**: Choose between **Glass Terrarium** (five growth stages and four unlockable bonsai species), **Bichon Study Buddy** (fluffy white Bichon in matte cream headphones and a warm terracotta scarf), **Bichon Focus Receipt** (copperplate Bichon crest, sawtooth itemization, verified seal, EAN barcode, and plain-text copy), and **Badminton Legends Case** (`3×3` collector portraits of Lin Dan, Lee Chong Wei, Chen Long, Taufik Hidayat, Peter Gade, Lee Zii Jia, Kento Momota, Chiharu Shida, and Huang Yaqiong unlocked by focus milestones).
+- **Global floating pod & cross-app PiP**: Floats in the corner while reading PDFs or chatting inside DSH, supports drag repositioning and collapsing into a compact pill, and pops out via Chromium `documentPictureInPicture` above external PDF readers.
+- **Rewarding focus analytics**: Today Harvest Hero with goal ring, tactile focus stamps, best-streak record badge, and six-tier lifetime mastery bar; 7d / 30d / All-time trend chart with daily goal line and multi-level drill-down; 12-week heatmap paired with 24-hour golden rhythm detection; multi-color project & task investment; and a vertical focus timeline.
 - **Trustworthy records**: only fully completed pomodoros count toward totals and the daily goal. Abandoning or skipping a focus records the actual minutes as an "interrupted" entry once you have focused for 5 minutes or more, and leaves nothing behind below that. Finishing a break no longer logs a focus session.
 
 ### Keyboard shortcuts
@@ -132,7 +138,7 @@ Supported actions:
 - `delete`: Remove tasks and their child subtasks.
 - `stats`: Retrieve today's completed task count, focus minutes, and Pomodoro counts.
 - `project`: Create a new project.
-- `settings`: Adjust Pomodoro focus/short/long lengths, long-break interval, auto-start, completion sound, end alert, ticking, daily goal, and the theme (`studio-vivid`, `deep-teal`, `warm-orange`, `navy-blue`, or `rose-warm-gray`).
+- `settings`: Adjust Pomodoro focus/short/long lengths, long-break interval, auto-start, completion sound, end alert, ticking, daily goal, `theme` (`studio-vivid`, `deep-teal`, `warm-orange`, `navy-blue`, or `rose-warm-gray`), `funWidget` (`terrarium`, `buddy`, `receipt`, `badges`, or `none`), and `companionFloat` (`smart`, `always`, or `off`).
 
 ---
 
@@ -164,7 +170,7 @@ Refresh the DeepSeek Harness Web GUI to see the **Todo** entry in the left sideb
 
 ## Development & Testing
 
-Run the full test suite (184 unit and integration tests across storage, recurrence rules, HTTP routes, agent tool, natural language parsing, Pomodoro state machine, settings persistence, and bilingual dictionaries):
+Run the full test suite (208 unit and integration tests across storage, recurrence rules, HTTP routes, agent tool, natural language parsing, Pomodoro state machine, companion badges, settings persistence, and bilingual dictionaries):
 
 ```bash
 npm test

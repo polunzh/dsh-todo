@@ -395,3 +395,44 @@ test("tasks endpoints accept and validate focusMinutes", async () => {
   assert.equal(invalid.status, 400);
   assert.equal(invalid.body.error, "invalid-focus-minutes");
 });
+
+test("GET /todo/api/assets/*.webp serves bundled companion artwork safely", async () => {
+  async function rawCall(method, path) {
+    const raw = { status: 0, headers: {}, buf: Buffer.alloc(0) };
+    const res = {
+      writeHead(status, headers = {}) {
+        raw.status = status;
+        raw.headers = { ...raw.headers, ...headers };
+      },
+      setHeader(name, value) {
+        raw.headers[name] = value;
+      },
+      end(chunk) {
+        if (chunk) raw.buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+      },
+    };
+    await handler(request(method, path), res);
+    return raw;
+  }
+
+  for (const file of ["terrarium.webp", "buddy-bichon.webp", "receipt-bichon.webp", "badges-badminton.webp"]) {
+    const res = await rawCall("GET", `${PREFIX}/assets/${file}`);
+    assert.equal(res.status, 200, `${file} should return 200`);
+    assert.equal(res.headers["Content-Type"], "image/webp");
+    assert.ok(res.buf.length > 5000, `${file} should contain binary WebP payload`);
+  }
+
+  const headRes = await rawCall("HEAD", `${PREFIX}/assets/terrarium.webp`);
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.buf.length, 0);
+
+  const badMethod = await call("POST", `${PREFIX}/assets/terrarium.webp`, {});
+  assert.equal(badMethod.status, 405);
+  assert.equal(badMethod.headers.Allow, "GET, HEAD");
+
+  const missing = await call("GET", `${PREFIX}/assets/nonexistent.webp`);
+  assert.equal(missing.status, 404);
+
+  const traversal = await call("GET", `${PREFIX}/assets/..%2Fpackage.json`);
+  assert.equal(traversal.status, 404);
+});
