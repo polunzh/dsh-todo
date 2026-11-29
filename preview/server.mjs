@@ -14,7 +14,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = fileURLToPath(new URL(".", import.meta.url));
+const here = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const root = resolve(here, "..");
 const host = "127.0.0.1";
 
@@ -41,7 +41,13 @@ const fixed = new Map([
 
 function resolveTarget(pathname) {
   if (fixed.has(pathname)) return fixed.get(pathname);
-  const relative = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/, "");
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const relative = normalize(decoded).replace(/^([/\\])+/, "");
   const candidate = resolve(here, relative);
   if (candidate !== here && !candidate.startsWith(here + sep)) return null;
   return candidate;

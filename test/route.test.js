@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { after, before, beforeEach, test } from "node:test";
 
-import { BODY_LIMIT, PREFIX, createHandler, inject } from "../lib/index.js";
+import { BODY_LIMIT, PREFIX, apply, createHandler, inject } from "../lib/index.js";
 
 let dataDir;
 let handler;
@@ -20,10 +20,10 @@ after(() => {
 
 beforeEach(() => {
   rmSync(dataDir, { recursive: true, force: true });
-  handler = createHandler({ dataDir, logger: { warn() {} } });
+  handler = createHandler({ dataDir, isAllowed: () => true, logger: { warn() {} } });
 });
 
-function request(method, path, body) {
+function request(method, path, body, headers) {
   let chunks;
   if (body === undefined) {
     chunks = [];
@@ -35,6 +35,12 @@ function request(method, path, body) {
   const req = Readable.from(chunks);
   req.method = method;
   req.url = path;
+  req.headers =
+    headers !== undefined
+      ? headers
+      : method !== "GET" && method !== "HEAD"
+        ? { "content-type": "application/json" }
+        : {};
   return req;
 }
 
@@ -55,9 +61,9 @@ function response() {
   };
 }
 
-async function call(method, path, body) {
+async function call(method, path, body, headers) {
   const res = response();
-  await handler(request(method, path, body), res);
+  await handler(request(method, path, body, headers), res);
   return {
     status: res.state.status,
     headers: res.state.headers,
@@ -311,6 +317,66 @@ test("forbidden requests are rejected with 403", async () => {
   await guarded(request("GET", `${PREFIX}/state`), res);
   assert.equal(res.state.status, 403);
   assert.equal(JSON.parse(res.state.body).error, "forbidden");
+  assert.equal(res.state.headers["Referrer-Policy"], "no-referrer");
+});
+
+test("createHandler fails closed when isAllowed is omitted", async () => {
+  const defaultGuarded = createHandler({ dataDir, logger: { warn() {} } });
+  const res = response();
+  await defaultGuarded(request("GET", `${PREFIX}/health`), res);
+  assert.equal(res.state.status, 403);
+  assert.equal(JSON.parse(res.state.body).error, "forbidden");
+});
+
+test("apply fails closed when connection.requestRejection is unavailable", async () => {
+  let registeredHandler;
+  const ctx = {
+    logger: { warn() {}, info() {} },
+    connection: {},
+    webServer: {
+      register({ handler: h }) {
+        registeredHandler = h;
+      },
+    },
+    effect(fn) {
+      fn();
+    },
+  };
+  apply(ctx);
+  assert.equal(typeof registeredHandler, "function");
+  const res = response();
+  await registeredHandler(request("GET", `${PREFIX}/health`), res);
+  assert.equal(res.state.status, 403);
+  assert.equal(JSON.parse(res.state.body).error, "forbidden");
+});
+
+test("non-JSON POST requests are rejected with 415", async () => {
+  const missing = await call("POST", `${PREFIX}/tasks/create`, { title: "x" }, {});
+  assert.equal(missing.status, 415);
+  assert.equal(missing.body.error, "unsupported-media-type");
+
+  const plain = await call(
+    "POST",
+    `${PREFIX}/tasks/create`,
+    JSON.stringify({ title: "x" }),
+    { "content-type": "text/plain" },
+  );
+  assert.equal(plain.status, 415);
+  assert.equal(plain.body.error, "unsupported-media-type");
+
+  const withCharset = await call(
+    "POST",
+    `${PREFIX}/tasks/create`,
+    { title: "带编码" },
+    { "content-type": "application/json; charset=utf-8" },
+  );
+  assert.equal(withCharset.status, 200);
+});
+
+test("malformed request URL returns 400", async () => {
+  const res = await call("GET", "http://[::1");
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error, "bad-request");
 });
 
 test("tasks endpoints accept and validate focusMinutes", async () => {
