@@ -65,11 +65,11 @@ test("index.html handles theme and locale parameters and stubs /todo/api/state",
   assert.match(html, /route === "state"/);
   assert.match(html, /data-ds-dark-theme/);
   assert.match(html, /--dsw-alias-bg-base/);
-  // 会话模式：用来给「右上角的番茄钟工具」出截图
-  assert.match(html, /header-mount/);
-  assert.match(html, /conversation\.session\.header\.utilities/);
+  // 左下角常驻番茄钟：宽栏与收起栏各一个挂载点
+  assert.match(html, /wide-footer/);
+  assert.match(html, /rail-footer/);
+  assert.match(html, /sidebar\.footer\.action/);
   assert.doesNotMatch(html, /dock-mount/);
-  // 收起侧边栏模式：用来给图标倒计时出截图
   assert.match(html, /rail-mount/);
   assert.match(html, /__previewSidebar/);
   // 侧边栏休息态截图：可以把番茄钟预置成短休未开始

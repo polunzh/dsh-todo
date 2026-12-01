@@ -24,23 +24,22 @@ Studio Vivid green is the default brand accent. Five persistent themes—Studio 
 ### Calendar View
 ![Calendar View](./preview/screenshots/calendar.png)
 
-### Always-visible timer & floating companion
-The timer sits at the top right of every conversation, while the draggable **Global Floating Companion Pod** accompanies you across PDF reading, code browsing, and chat views (with one-click collapse to an edge pill and cross-app Picture-in-Picture pop-out).
+### Persistent timer at the sidebar foot + floating companion
+The Pomodoro sits just above the account/settings row, so it survives switching to the to-do panel, the plugins page or settings. Expanded, it is one compact row: progress ring, mode, countdown and pause/skip. Collapsed, it becomes a ring-and-seconds icon above Settings that starts or pauses on click.
 
-![Pomodoro timer and floating Bichon companion](./preview/screenshots/header-timer-en.png)
+![Pomodoro at the sidebar foot](./preview/screenshots/footer-timer-en.png)
 
-### Second-precision countdown on the sidebar icon
-The remaining time sits under the to-do icon and ticks every second, so the logo stays fully visible while the sidebar is collapsed.
+Idle stays quiet: `Focus 25:00` with a ghost play button.
 
-![Countdown under the sidebar icon](./preview/screenshots/sidebar-badge.png)
+![Idle footer timer](./preview/screenshots/footer-timer-idle.png)
 
-With the sidebar expanded, the countdown sits at the end of the row, right after the panel name, and steps aside when a pin button occupies the row tail.
+Short and long breaks switch to a blue ring and mode label.
 
-![Countdown after the panel name](./preview/screenshots/sidebar-badge-wide.png)
+![Short-break footer timer](./preview/screenshots/footer-timer-break.png)
 
-An unstarted focus stays quiet; a short or long break shows as soon as it becomes the current mode, labelled with the mode name (`Short break 05:00`) and tinted blue to separate it from focus.
+With the sidebar collapsed, the timer shrinks to a ring with the seconds above Settings.
 
-![Short break countdown on the sidebar](./preview/screenshots/sidebar-badge-wide-break.png)
+![Collapsed footer ring](./preview/screenshots/footer-timer-rail.png)
 
 ### Pomodoro Workspace, 5-Stage Companion Evolution & Analytics
 The Pomodoro workspace pairs the countdown ring with five focus analytics modules alongside four selectable companion widgets, an inline **5-Stage Evolution Stepper** (click any future stage to preview its full artwork and unlock distance), a panoramic **Evolution Gallery**, **instant hover tooltips** across every button, and an explicit **Pop-out Floating Companion** toggle:
@@ -102,7 +101,7 @@ Use the top-right **Plugin settings → Appearance → Theme** control. It appli
 - **Work Cycles**: 25-minute focus, 5-minute short break, 15-minute long break every 4 focus sessions. Pick the focus length right on the timer (25 / 45 / 60 or custom) or fine-tune every duration in settings; changes apply immediately when idle and never cut a running session short.
 - **Task Binding**: The play button on each task row starts a focus session for that task directly; completing it increments the task's Pomodoro counter.
 - **Per-task focus length**: Each task can carry its own focus duration (15 / 25 / 45 or 1–180 minutes custom) set in the task drawer. Its play button starts that length right away, the task row shows the value, and leaving the field empty follows the global setting. The agent can set it too via `focusMinutes` on `add` / `update`.
-- **Conversation-header timer**: A compact timer sits at the top right of every session — idle shows the configured focus length, running shows the countdown with the bound task and pause/skip controls. The sidebar icon mirrors the countdown as mm:ss, labelled with the mode while on a break.
+- **Sidebar-footer timer**: The Pomodoro sits at the bottom of the sidebar above the account row and stays visible on every page. Expanded, it shows the progress ring, mode, mm:ss countdown and pause/skip; collapsed, it becomes a ring-and-seconds icon that starts or pauses on click.
 - **Persistent Countdown**: Timer state is preserved in browser storage (`localStorage`) with absolute timestamps, surviving page refreshes without drifting.
 - **Completion sound**: Checking off a task plays one soft ding alongside the completion toast; unchecking, failures and deletion stay silent. A separate Completion switch defaults to on and never affects the Pomodoro end sound; its Test button plays that ding immediately. Older saved state migrates to on.
 - **End alert**: The End alert switch covers Pomodoro endings only and defaults to on. With the notification center plugin (`@polunzh/dsh-task-notifier`) installed, Pomodoro endings are published there and it owns the system notification and chime; dsh-todo's own notification is the fallback when the notification center is absent.

@@ -289,9 +289,9 @@ test("任务详情抽屉覆盖当前页面，并使用轻量透明遮罩", () =>
   assert.equal(/var\(--dsw-alias-bg-overlay/.test(SOURCE), false, "抽屉不能使用不透明的宿主 overlay 色块");
 });
 
-test("注册 sidebar.panellist、main 与会话右上角的番茄钟工具", () => {
+test("注册 sidebar.panellist、main 与侧边栏左下角的番茄钟", () => {
   const { env } = withPlugin({}, () => {});
-  assert.deepEqual(env.injections, ["sidebar.panellist", "main", "conversation.session.header.utilities"]);
+  assert.deepEqual(env.injections, ["sidebar.panellist", "main", "sidebar.footer.action"]);
   assert.equal(env.registrations.length, 3);
 
   const sidebar = env.registrations.find((item) => item.opts.name === "sidebar.panellist");
@@ -306,117 +306,64 @@ test("注册 sidebar.panellist、main 与会话右上角的番茄钟工具", () 
   assert.equal(main.opts.key, PANEL_ID);
   assert.equal(typeof main.Component, "function");
 
-  const headerTimer = env.registrations.find((item) => item.opts.name === "conversation.session.header.utilities");
-  assert.ok(headerTimer, "缺少 conversation.session.header.utilities 注册");
-  assert.equal(headerTimer.opts.id, "dsh-todo-pomodoro");
-  assert.equal(headerTimer.opts.order, 5);
-  assert.equal(typeof headerTimer.Component, "function");
+  const footer = env.registrations.find((item) => item.opts.name === "sidebar.footer.action");
+  assert.ok(footer, "缺少 sidebar.footer.action 注册");
+  assert.equal(footer.opts.id, "dsh-todo-pomodoro");
+  assert.equal(footer.opts.order, 0);
+  assert.equal(typeof footer.Component, "function");
+  assert.equal(
+    env.registrations.some((item) => item.opts.name === "conversation.session.header.utilities"),
+    false,
+    "右上角旧入口必须移除",
+  );
 });
 
-test("会话顶栏倒计时独立于打开面板入口，并始终优先保留", () => {
-  const start = SOURCE.indexOf("function PomodoroHeaderTimer()");
+test("左下角番茄钟：宽栏状态条 + 收起栏图标环，读数始终用 mm:ss", () => {
+  const start = SOURCE.indexOf("function PomodoroFooterTimer(");
   const end = SOURCE.indexOf("function TopBar", start);
-  assert.ok(start > 0 && end > start, "找不到会话顶栏番茄钟组件");
+  assert.ok(start > 0 && end > start, "找不到左下角番茄钟组件");
   const body = SOURCE.slice(start, end);
-  assert.match(body, /const timerText = formatClock\(remaining\)/, "顶栏读数必须使用 mm:ss");
-  assert.match(body, /h\("span", \{ className: "todo-header-timer-readout" \}, timerText\)/, "顶栏读数必须是独立元素");
-  assert.match(body, /role: "group",[\s\S]*?"aria-label": timerLabel/, "顶栏容器必须提供当前模式和时间的可访问名称");
-  assert.match(body, /className: "todo-header-timer-main",[\s\S]*?onClick: openPanel/, "原有主入口必须继续打开待办面板");
-  assert.match(SOURCE, /\.todo-header-timer-readout \{[\s\S]*?display: inline-flex; flex: none;[\s\S]*?min-width: 4\.5ch;[\s\S]*?font-variant-numeric: tabular-nums;/, "读数必须显式显示、禁止收缩并保持表格数字");
-  assert.match(SOURCE, /@media \(max-width: 920px\) \{ \.todo-header-timer-skip \{ display: none; \} \}/, "空间不足时应先收起跳过按钮");
+  assert.match(body, /const wide = !\(props && props\.wide === false\)/, "按宿主 wide 切换两种形态");
+  assert.match(body, /const timerText = formatClock\(remaining\)/, "读数必须使用 mm:ss");
+  assert.match(body, /"aria-label": timerLabel/, "容器必须提供当前模式和时间的可访问名称");
+  assert.match(body, /className: "todo-footer-timer-main"[\s\S]*?onClick: openPanel/, "主体点击仍打开待办面板");
+  assert.match(body, /className: "todo-footer-rail-btn"/, "收起栏必须渲染图标按钮");
+  assert.match(SOURCE, /\.todo-footer-timer \{[\s\S]*?height: 40px;[\s\S]*?border-radius: var\(--dsw-radius-md, 12px\);/, "宽栏状态条要有稳定高度与圆角");
+  assert.match(SOURCE, /\.todo-footer-rail-time \{[\s\S]*?font-variant-numeric: tabular-nums;/, "收起栏秒数必须等宽");
+  assert.equal(/todo-header-timer/.test(SOURCE), false, "旧顶栏样式应删除");
 });
 
-test("侧边栏倒计时用 mm:ss，休息带模式名，展开时挂到所在行右端", () => {
-  const start = SOURCE.indexOf("function sidebarBadge(");
-  assert.ok(start > 0, "找不到 sidebarBadge");
-  const end = SOURCE.indexOf("/* ============================ 小组件", start);
+test("「待办」入口不再挂行内倒计时，避免和左下角重复", () => {
+  const start = SOURCE.indexOf("function PanelIcon(");
+  const end = SOURCE.indexOf("function useStore", start);
+  assert.ok(start > 0 && end > start, "找不到 PanelIcon");
   const body = SOURCE.slice(start, end);
-  assert.match(body, /formatClock\(/, "倒计时必须走 formatClock（mm:ss）");
-  assert.equal(/String\(minutes\)/.test(body), false, "旧的整分钟写法应当已经移除");
-  assert.equal(/todo-panel-badge/.test(SOURCE), false, "旧的分钟角标样式应当已经移除");
-  assert.match(body, /closest\("button"\)/, "展开态要挂到宿主行（button）上");
-  assert.match(SOURCE, /\.todo-row-timer/, "需要行尾倒计时的样式");
-  assert.match(SOURCE, /\.todo-panel-timer/, "需要收起态图标下方倒计时的样式");
-  assert.match(SOURCE, /\.todo-row-timer\.is-break/, "展开态休息需要单独配色");
-  assert.match(body, /sidebarRowInset\(/, "行尾倒计时要给置顶图钉一类控件让位");
-  assert.match(SOURCE, /\.todo-panel-timer\.is-break/, "收起态休息需要单独配色");
+  assert.equal(body.includes("todo-row-timer"), false, "展开栏行尾倒计时已移除");
+  assert.equal(body.includes("todo-panel-timer"), false, "收起栏图标倒计时已移除");
+  assert.equal(/\.todo-row-timer|\.todo-panel-timer/.test(SOURCE), false, "旧行内倒计时样式应删除");
+  assert.equal(/\bsidebarBadge\b/.test(SOURCE), false, "sidebarBadge 应删除");
+  assert.equal(/\bsidebarRowInset\b/.test(SOURCE), false, "sidebarRowInset 应删除");
 });
 
-test("展开栏倒计时给行右侧的置顶图钉让位", () => {
+test("左下角番茄钟暴露给预览与测试", () => {
   const { env } = withPlugin({}, (env) => {
-    const { sidebarRowInset } = env.exports.__preview;
-    const row = { left: 0, right: 232, top: 100, bottom: 136 };
-    const pin = { left: 206, top: 108, bottom: 128, width: 20, height: 20 };
-    assert.equal(sidebarRowInset(row, [], 10), 10, "没有控件时用默认间距");
-    assert.equal(sidebarRowInset(row, [pin], 10), 32, "图钉右侧 6px：6 + 20 + 6");
-    assert.equal(
-      sidebarRowInset(row, [{ ...pin, top: 200, bottom: 220 }], 10),
-      10,
-      "不在这一行上的控件不该影响间距",
-    );
-    assert.equal(sidebarRowInset(row, [{ ...pin, width: 0, height: 0 }], 10), 10, "隐藏的控件量不到尺寸");
-    assert.equal(
-      sidebarRowInset(row, [{ ...pin, left: 160, width: 72 }], 10),
-      78,
-      "更宽的右侧控件按它的左缘让位",
-    );
-    assert.equal(
-      sidebarRowInset(row, [{ ...pin, left: 100, width: 132 }], 10),
-      10,
-      "铺开整行的浮层不算行尾控件，避免把倒计时推走",
-    );
+    assert.equal(typeof env.exports.__preview.__internal.PomodoroFooterTimer, "function");
+    assert.equal(env.exports.__preview.sidebarBadge, undefined, "旧角标纯函数应移除");
+    assert.equal(env.exports.__preview.sidebarRowInset, undefined, "旧让位纯函数应移除");
   });
   assert.ok(env.registrations.length >= 3);
 });
 
-test("侧边栏倒计时：专注未开始不打扰，休息未开始也带模式名显示", () => {
-  const { env } = withPlugin({}, (env) => {
-    const preview = env.exports.__preview;
-    preview.setPreviewLocale("zh");
-    const settings = preview.__internal.DEFAULT_SETTINGS;
-    const now = Date.UTC(2026, 10, 9, 6, 0, 0);
-    const focusIdle = { mode: "focus", running: false, endsAt: null, remainingMs: 25 * 60000 };
-    assert.equal(preview.sidebarBadge(focusIdle, settings, now).active, false, "专注未开始应当安静");
-
-    const focusPaused = { mode: "focus", running: false, endsAt: null, remainingMs: 10 * 60000 };
-    assert.equal(preview.sidebarBadge(focusPaused, settings, now).active, true, "专注中途暂停要继续显示");
-
-    const focusRunning = { mode: "focus", running: true, endsAt: now + 18 * 60000 + 41000, remainingMs: 25 * 60000 };
-    const running = preview.sidebarBadge(focusRunning, settings, now);
-    assert.equal(running.text, "18:41");
-    assert.equal(running.break, false);
-
-    const shortIdle = { mode: "short", running: false, endsAt: null, remainingMs: 5 * 60000 };
-    const short = preview.sidebarBadge(shortIdle, settings, now);
-    assert.equal(short.active, true, "短休未开始也要出现在侧边栏");
-    assert.equal(short.break, true);
-    assert.equal(short.text, "短休 05:00");
-    assert.equal(short.compactText, "短休 05:00", "收起栏中文也用短标签");
-
-    const longRunning = { mode: "long", running: true, endsAt: now + 15 * 60000, remainingMs: 15 * 60000 };
-    const long = preview.sidebarBadge(longRunning, settings, now);
-    assert.equal(long.text, "长休 15:00");
-    assert.equal(long.break, true);
-
-    // 收起栏只有 56px 宽：英文用短标签，完整模式名留给展开栏
-    preview.setPreviewLocale("en");
-    const enShort = preview.sidebarBadge(shortIdle, settings, now);
-    assert.equal(enShort.text, "Short break 05:00");
-    assert.equal(enShort.compactText, "Break 05:00");
-
-    preview.setPreviewLocale(null);
-  });
-  assert.ok(env.registrations.length >= 3);
-});
-
-test("侧边栏组件把宿主的 size / active 原样转发（展开 16、收起 18 走不同排版）", () => {
+test("侧边栏入口图标把宿主的 size 传给 Logo，且不再挂倒计时", () => {
   const { env } = withPlugin({}, (env) => {
     const sidebar = env.registrations.find((item) => item.opts.name === "sidebar.panellist");
     const wide = sidebar.Component({ size: 16, active: true });
-    assert.equal(wide.props.size, 16, "宿主的 size 必须转发生效");
-    assert.equal(wide.props.active, true, "宿主的 active 必须转发生效");
+    assert.equal(typeof wide.type, "function");
+    const rendered = wide.type(wide.props);
+    assert.equal(rendered.props.className, "todo-panel-icon");
+    assert.equal(rendered.children[0].props.size, 16, "宿主的 size 必须传给 Logo");
     const rail = sidebar.Component({ size: 18, active: false });
-    assert.equal(rail.props.size, 18);
+    assert.equal(rail.type(rail.props).children[0].props.size, 18);
     const bare = sidebar.Component();
     assert.equal(typeof bare.type, "function", "没有 props 时也要渲染组件");
   });
@@ -699,7 +646,7 @@ test("主题调色板覆盖五个主题、深浅宿主模式与宿主入口令�
     assert.match(SOURCE, new RegExp(`data-todo-theme=\\"${id}\\"`), `缺少 ${id} 的主题令牌`);
   }
   assert.match(SOURCE, /body\[data-ds-dark-theme\] \.todo-root\[data-todo-theme="deep-teal"\]/);
-  assert.match(SOURCE, /:root:has\(\.todo-root\[data-todo-theme="warm-orange"\]\)/);
+  assert.match(SOURCE, /:root:has\(\[data-todo-theme="warm-orange"\]\)/);
   assert.match(SOURCE, /--dsh-todo-accent/, "面板外的宿主入口应使用同步令牌");
   assert.match(SOURCE, /--todo-on-accent/, "强调按钮必须有显式对比色");
 });

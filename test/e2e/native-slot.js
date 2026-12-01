@@ -1,4 +1,4 @@
-// Native-consumer regression for the session-header Pomodoro utility.
+// Native-consumer regression for the sidebar-footer Pomodoro utility.
 //
 // The unit tests in test/client-i18n.test.js only run the plugin against a
 // fake `ctx.slots` fixture, which cannot catch a mismatch with the real DSH
@@ -14,7 +14,7 @@ import assert from 'node:assert/strict'
 
 const require = createRequire(import.meta.url)
 
-const SLOT = 'conversation.session.header.utilities'
+const SLOT = 'sidebar.footer.action'
 const DESKTOP_ASAR = process.env.DSH_DESKTOP_ASAR
   ?? '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar'
 
@@ -136,7 +136,7 @@ const renderer = installedRenderer()
 const register = actualListRegister(renderer.source)
 
 // 1) The old wrong shape (key, no id) is genuinely rejected by this consumer.
-const probe = { spec: { kind: 'list', scope: 'session' }, entries: [] }
+const probe = { spec: { kind: 'list', scope: 'root' }, entries: [] }
 const probeRegistry = { records: new Map([[SLOT, probe]]), markDirty() {}, releaseEntry() {} }
 assert.throws(
   () => register.call(probeRegistry, { name: SLOT, key: 'wrong' }, () => null),
@@ -147,7 +147,7 @@ assert.throws(
 // 2) Drive the plugin's real registration options through the real consumer.
 const tree = []
 const captured = []
-const registry = { records: new Map([[SLOT, { spec: { kind: 'list', scope: 'session' }, entries: [] }]]), markDirty() {}, releaseEntry() {} }
+const registry = { records: new Map([[SLOT, { spec: { kind: 'list', scope: 'root' }, entries: [] }]]), markDirty() {}, releaseEntry() {} }
 const ctx = {
   effect(fn) { try { return fn() } catch { return () => {} } },
   get() { return null },
@@ -168,9 +168,9 @@ assert.equal(typeof client.apply, 'function', 'client exposes apply')
 client.apply(ctx)
 
 const contribution = captured.find((item) => item.options.name === SLOT)
-assert.ok(contribution, 'the plugin registers the session-header utilities slot')
+assert.ok(contribution, 'the plugin registers the sidebar-footer action slot')
 assert.equal(contribution.options.id, 'dsh-todo-pomodoro', 'registration carries an id')
-assert.equal(contribution.options.order, 5, 'registration order is preserved')
+assert.equal(contribution.options.order, 0, 'registration order is preserved')
 
 const record = registry.records.get(SLOT)
 assert.equal(record.entries.length, 1, 'the installed consumer accepted the Pomodoro utility')
@@ -180,15 +180,15 @@ assert.equal(record.entries[0].options.id, 'dsh-todo-pomodoro', 'the consumer st
 // independent mm:ss readout is produced (the original "countdown is missing" bug).
 tree.length = 0
 const entryComponent = record.entries[0].component
-const element = entryComponent({})
-assert.ok(element, 'the header utility renders an element')
-// The registered factory returns `PomodoroHeaderTimer` as an element; invoke it
+const element = entryComponent({ wide: true })
+assert.ok(element, 'the footer utility renders an element')
+// The registered factory returns `PomodoroFooterTimer` as an element; invoke it
 // so the fake React tree records the container, ring and readout.
 if (typeof element.type === 'function') element.type(element.props)
 const types = tree.map((node) => node.type)
 assert.ok(types.includes('div'), 'the utility renders a container div')
-const readout = tree.find((node) => node.props && node.props.className === 'todo-header-timer-readout')
+const readout = tree.find((node) => node.props && node.props.className === 'todo-footer-timer-readout')
 assert.ok(readout, 'the utility renders the independent countdown readout')
 assert.match(String(readout.children[0]), /^\d{1,3}:\d{2}$/, 'the readout is a mm:ss clock')
 
-console.log(`Native slot regression passed against ${renderer.kind}: Pomodoro header utility registers, mounts, and renders its mm:ss readout.`)
+console.log(`Native slot regression passed against ${renderer.kind}: Pomodoro footer utility registers, mounts, and renders its mm:ss readout.`)
