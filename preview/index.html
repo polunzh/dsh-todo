@@ -757,6 +757,13 @@
         },
       };
 
+      /* 截图可指定绑定任务的短标题，让左下角计时条能完整展示任务名 */
+      const boundTitle = params.get("bound");
+      if (boundTitle && String(mode).startsWith("footer")) {
+        const boundTask = mockDb.tasks.find((task) => task.id === "t-01");
+        if (boundTask) boundTask.title = boundTitle;
+      }
+
       /* ------------------------------------------------------------------ */
       /* Mock window.fetch for /todo/api/*                                  */
       /* ------------------------------------------------------------------ */

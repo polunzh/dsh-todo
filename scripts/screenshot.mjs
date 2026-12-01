@@ -190,21 +190,21 @@ const shots = [
     name: "footer-timer",
     width: 1440,
     height: 900,
-    url: "?mode=footer&pom=running&fun=buddy&theme=light&locale=zh",
+    url: "?mode=footer&pom=running&bound=LLM&fun=buddy&theme=light&locale=zh",
     narrative: "侧边栏左下角常驻番茄钟（专注中）+ 右下角小比熊全局悬浮伴侣舱",
   },
   {
     name: "footer-timer-dark",
     width: 1440,
     height: 900,
-    url: "?mode=footer&pom=running&fun=buddy&theme=dark&locale=zh",
+    url: "?mode=footer&pom=running&bound=LLM&fun=buddy&theme=dark&locale=zh",
     narrative: "侧边栏左下角番茄钟与全局悬浮伴侣舱（深色主题）",
   },
   {
     name: "footer-timer-idle",
     width: 1440,
     height: 900,
-    url: "?mode=footer&pom=idle&theme=light&locale=zh",
+    url: "?mode=footer&pom=idle&bound=LLM&theme=light&locale=zh",
     narrative: "宽栏空闲：低强调的「专注 25:00」与幽灵播放键",
   },
   {
@@ -218,7 +218,7 @@ const shots = [
     name: "footer-timer-en",
     width: 1440,
     height: 900,
-    url: "?mode=footer&pom=running&fun=buddy&theme=light&locale=en",
+    url: "?mode=footer&pom=running&bound=Review&fun=buddy&theme=light&locale=en",
     narrative: "English · Persistent pomodoro at the sidebar foot + global Bichon companion pod",
   },
   {
