@@ -51,5 +51,11 @@
   "pom.library.autoExpandShort": "满层自动添加新书架",
   "pom.library.todayAdded": "今日新入馆 +{n} 册",
   "pom.library.nextGoal": "距「{name} {target} 册」还差 {left} 册",
-  "pom.library.grandReached": "已建成大图书馆 · 累计 {n} 册"
+  "pom.library.grandReached": "已建成大图书馆 · 累计 {n} 册",
+  "pom.forest.grovePager": "第 {grove} / {total} 片林区（{count} / {cap}）",
+  "pom.forest.prevGrove": "上一片林区",
+  "pom.forest.nextGrove": "下一片林区",
+  "pom.forest.latestGrove": "最新林区",
+  "pom.library.jumpTop": "↑ 1F",
+  "pom.library.jumpLatest": "↓ {floor}F"
 }

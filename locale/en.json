@@ -51,5 +51,11 @@
   "pom.library.autoExpandShort": "Auto-expands shelves",
   "pom.library.todayAdded": "+{n} shelved today",
   "pom.library.nextGoal": "{left} more to {name} ({target})",
-  "pom.library.grandReached": "Grand Library · {n} books shelved"
+  "pom.library.grandReached": "Grand Library · {n} books shelved",
+  "pom.forest.grovePager": "Grove {grove} / {total} ({count} / {cap})",
+  "pom.forest.prevGrove": "Previous grove",
+  "pom.forest.nextGrove": "Next grove",
+  "pom.forest.latestGrove": "Latest grove",
+  "pom.library.jumpTop": "↑ 1F",
+  "pom.library.jumpLatest": "↓ {floor}F"
 }

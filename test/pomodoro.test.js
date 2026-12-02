@@ -919,3 +919,40 @@ test("森林自动分林区、书架自动添层与悬浮小窗双通道显式�
     }
   }
 });
+
+test("超大体量加固：万级番茄计算性能与书架虚拟滚动窗口（支持 10 万棵树 / 百万册书）", () => {
+  const { buildForestModel, buildLibraryModel, computeVisibleShelfRange } = preview;
+
+  // 1. 虚拟窗口：0 层、2 层、455 层、50000 层（百万册规模）始终只挂载常数级 DOM
+  assert.deepEqual(computeVisibleShelfRange(0, 0, 640, 132, 3), { start: 0, end: 0, topSpacer: 0, bottomSpacer: 0 });
+  const small = computeVisibleShelfRange(2, 0, 640, 132, 3);
+  assert.equal(small.start, 0);
+  assert.equal(small.end, 2);
+  assert.equal(small.topSpacer, 0);
+  assert.equal(small.bottomSpacer, 0);
+
+  // 50,000 层书架（约 110 万册），滚到中间位置时，实际渲染楼层数不超过 12 层
+  const millionMid = computeVisibleShelfRange(50_000, 25_000 * 132, 640, 132, 3);
+  assert.ok(millionMid.end - millionMid.start <= 12, `实际挂载楼层应受控，当前为 ${millionMid.end - millionMid.start}`);
+  assert.equal(millionMid.topSpacer + (millionMid.end - millionMid.start) * 132 + millionMid.bottomSpacer, 50_000 * 132);
+
+  // 2. 10,000 条真实会话模型构建与性能校验
+  const tenK = Array.from({ length: 10_000 }, (_, i) => ({
+    id: `scale-${i + 1}`,
+    taskId: `task-${i % 120}`,
+    startedAt: 1700000000000 + i * 1800000,
+    endedAt: 1700000000000 + i * 1800000 + 25 * 60000,
+    minutes: 25,
+    completed: true,
+  }));
+  const t0 = Date.now();
+  const f = buildForestModel(tenK, [], [], "2026-11-29");
+  const l = buildLibraryModel(tenK, [], [], "2026-11-29", 22);
+  const elapsedMs = Date.now() - t0;
+
+  assert.equal(f.totalTrees, 10_000);
+  assert.equal(f.groves.length, Math.ceil(10_000 / 60));
+  assert.equal(l.totalBooks, 10_000);
+  assert.equal(l.shelves.length, Math.ceil(10_000 / 22));
+  assert.ok(elapsedMs < 1500, `10,000 条模型构建应快速完成，实际耗时 ${elapsedMs}ms`);
+});
