@@ -90,5 +90,7 @@
   "pom.macro.lib.jumpLabel": "Go to floor",
   "pom.macro.lib.jumpGo": "Jump to selected floor",
   "pom.macro.lib.cardHint": "Virtualized shelf rendering keeps browsing smooth even across tens of thousands of floors.",
-  "pom.macro.lib.dockSummary": "{n} books · {floors} floors · {hours}h focused"
+  "pom.macro.lib.dockSummary": "{n} books · {floors} floors · {hours}h focused",
+  "pom.macro.forest.allRegions": "All Groves",
+  "pom.macro.forest.regionEmpty": "{name} is waiting for its first tree — finish a focus session to plant here"
 }

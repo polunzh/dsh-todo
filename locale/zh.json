@@ -90,5 +90,7 @@
   "pom.macro.lib.jumpLabel": "直达楼层",
   "pom.macro.lib.jumpGo": "跳转到指定楼层",
   "pom.macro.lib.cardHint": "支持虚拟滚动与楼层直达，十万级藏书也能 60fps 顺滑翻阅。",
-  "pom.macro.lib.dockSummary": "累计 {n} 册 · {floors} 层书架 · 专注 {hours} 小时"
+  "pom.macro.lib.dockSummary": "累计 {n} 册 · {floors} 层书架 · 专注 {hours} 小时",
+  "pom.macro.forest.allRegions": "全部林区",
+  "pom.macro.forest.regionEmpty": "{name}静待第 1 棵对应树木，完成专注即可点亮此山谷"
 }

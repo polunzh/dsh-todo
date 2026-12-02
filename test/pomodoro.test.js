@@ -965,4 +965,20 @@ test("超大体量加固：万级番茄计算性能与书架虚拟滚动窗口�
   assert.equal(lMacro.totalBooks, 10_000);
   assert.equal(lMacro.floorCount, l.floorCount);
   assert.ok(lMacro.wings.length >= 1);
+
+  // 山谷按树种独立过滤，四山谷树木总数之和等于全林总数
+  const rCedar = preview.filterForestByRegion(f, "cedar");
+  const rMaple = preview.filterForestByRegion(f, "maple");
+  const rGinkgo = preview.filterForestByRegion(f, "ginkgo");
+  const rSakura = preview.filterForestByRegion(f, "sakura");
+  assert.equal(rCedar.totalTrees + rMaple.totalTrees + rGinkgo.totalTrees + rSakura.totalTrees, 10_000);
+  assert.ok(rMaple.trees.every((tr) => tr.species === 4), "红枫溪谷仅包含红枫");
+  assert.ok(rGinkgo.trees.every((tr) => tr.species === 3), "金叶银杏高地仅包含银杏");
+
+  // 分馆独立紧凑排架，仅保留该分馆对应项目藏书
+  const firstWing = lMacro.wings[0];
+  const wingLib = preview.buildWingLibraryModel(l, firstWing.id);
+  assert.equal(wingLib.totalBooks, firstWing.count);
+  assert.equal(wingLib.wingIndex, 1);
+  assert.ok(wingLib.books.every((b) => b.projectId === firstWing.id));
 });
