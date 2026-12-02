@@ -418,6 +418,8 @@ test("GET /todo/api/assets/*.webp serves bundled companion artwork safely", asyn
   for (const file of [
     "forest-bg-light.webp",
     "forest-bg-dark.webp",
+    "macro-forest-map.webp",
+    "macro-library-cutaway.webp",
     "tree-1.webp",
     "tree-2.webp",
     "tree-3.webp",

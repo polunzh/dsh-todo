@@ -52,6 +52,10 @@ DeepSeek Harness 待办清单与番茄钟插件。深度融合 **Todoist** 经�
 
 ![小比熊大图书馆全屏全景（中文）](./preview/screenshots/pomodoro-library-full.png)
 
+![专注森林宏观国家公园沙盘（中文）](./preview/screenshots/pomodoro-forest-macro.png)
+
+![小比熊大图书馆宏观建筑剖面与楼层电梯（中文）](./preview/screenshots/pomodoro-library-macro.png)
+
 ![统计 30 天范围](./preview/screenshots/pomodoro-stats-30d.png)
 
 ![选中单日](./preview/screenshots/pomodoro-stats-day.png)

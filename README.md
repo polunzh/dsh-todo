@@ -52,6 +52,10 @@ The Pomodoro workspace pairs the countdown ring with five focus analytics module
 
 ![Fullscreen Bichon Grand Library Panorama (English)](./preview/screenshots/pomodoro-library-full-en.png)
 
+![Focus Forest Macro Park Map (English)](./preview/screenshots/pomodoro-forest-macro-en.png)
+
+![Bichon Grand Library Hall Map & Floor Elevator (English)](./preview/screenshots/pomodoro-library-macro-en.png)
+
 ### Completion sound and alerts
 In Plugin settings, Completion covers checking off a task, End alert covers the Pomodoro ending, and Ticking covers the focus countdown only. Each switch has its own Test button and all three default to on.
 

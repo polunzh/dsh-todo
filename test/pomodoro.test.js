@@ -955,4 +955,14 @@ test("超大体量加固：万级番茄计算性能与书架虚拟滚动窗口�
   assert.equal(l.totalBooks, 10_000);
   assert.equal(l.shelves.length, Math.ceil(10_000 / 22));
   assert.ok(elapsedMs < 1500, `10,000 条模型构建应快速完成，实际耗时 ${elapsedMs}ms`);
+
+  const fMacro = preview.buildForestMacroModel(f);
+  assert.equal(fMacro.totalTrees, 10_000);
+  assert.equal(fMacro.regions.length, 4);
+  assert.equal(fMacro.breakdown.reduce((acc, b) => acc + b.count, 0), 10_000);
+
+  const lMacro = preview.buildLibraryMacroModel(l);
+  assert.equal(lMacro.totalBooks, 10_000);
+  assert.equal(lMacro.floorCount, l.floorCount);
+  assert.ok(lMacro.wings.length >= 1);
 });
