@@ -41,18 +41,16 @@ With the sidebar collapsed, the timer shrinks to a ring with the seconds above S
 
 ![Collapsed footer ring](./preview/screenshots/footer-timer-rail.png)
 
-### Pomodoro Workspace, 5-Stage Companion Evolution & Analytics
-The Pomodoro workspace pairs the countdown ring with five focus analytics modules alongside four selectable companion widgets, an inline **5-Stage Evolution Stepper** (click any future stage to preview its full artwork and unlock distance), a panoramic **Evolution Gallery**, **instant hover tooltips** across every button, and an explicit **Pop-out Floating Companion** toggle:
+### Pomodoro Workspace, Focus Forest, Bichon Library & Analytics
+The Pomodoro workspace pairs the countdown ring with five focus analytics modules alongside two granular accumulation companions (**1 completed pomodoro = 1 real illustrated tree or hardcover book**), **click-to-fullscreen panoramas**, **instant hover tooltips**, and a **Pop-out Floating Companion**:
 
-![Focus Companion 5-Stage Evolution Gallery (English)](./preview/screenshots/pomodoro-evolution-en.png)
+![Pomodoro Workspace & Focus Forest (English)](./preview/screenshots/pomodoro-en.png)
 
-![Pomodoro Workspace & Glass Terrarium (English)](./preview/screenshots/pomodoro-en.png)
+![Dark Mode · Bichon Library, Active Pop-out Pod & Instant Tooltip (English)](./preview/screenshots/pomodoro-buddy-dark-en.png)
 
-![Dark Mode · Bichon Scholar Buddy, Active Pop-out Pod & Instant Tooltip (English)](./preview/screenshots/pomodoro-buddy-dark-en.png)
+![Fullscreen Focus Forest Panorama (English)](./preview/screenshots/pomodoro-forest-full-en.png)
 
-![Badminton Legends 3x3 Collector Case (English)](./preview/screenshots/pomodoro-badges-en.png)
-
-![Bichon Focus Atelier Thermal Receipt (English)](./preview/screenshots/pomodoro-receipt-en.png)
+![Fullscreen Bichon Grand Library Panorama (English)](./preview/screenshots/pomodoro-library-full-en.png)
 
 ### Completion sound and alerts
 In Plugin settings, Completion covers checking off a task, End alert covers the Pomodoro ending, and Ticking covers the focus countdown only. Each switch has its own Test button and all three default to on.
@@ -106,12 +104,10 @@ Use the top-right **Plugin settings → Appearance → Theme** control. It appli
 - **Completion sound**: Checking off a task plays one soft ding alongside the completion toast; unchecking, failures and deletion stay silent. A separate Completion switch defaults to on and never affects the Pomodoro end sound; its Test button plays that ding immediately. Older saved state migrates to on.
 - **End alert**: The End alert switch covers Pomodoro endings only and defaults to on. With the notification center plugin (`@polunzh/dsh-task-notifier`) installed, Pomodoro endings are published there and it owns the system notification and chime; dsh-todo's own notification is the fallback when the notification center is absent.
 - **Focus ticking**: While a focus session runs, a soft tick plays once a second, alternating tick and tock. Pausing, breaks, skipping, abandoning, and the final second stay silent — the ending alert takes over. A separate Ticking switch ships on and defaults to on, so you can silence the countdown while keeping the end alerts; its Test button plays three ticks.
-- **Plugin settings, themes & fun companions**: One top-right Plugin settings panel contains Pomodoro timings, sound switches, five locally persisted themes, four focus companion widgets (`terrarium`, `buddy`, `receipt`, `badges`, or `none`), and global floating visibility (`smart`, `always`, or `off`).
-- **Four high-craft companion modes & permanent 5-stage evolution**: Cumulative focus hours (`0h → 3h → 10h → 25h → 60h`) permanently advance your companion without resetting daily, and clicking any stage node or the **Evolution Gallery (`✦`)** previews every future stage:
-  - **Glass Terrarium**: Evolves from Morning Sprout → Leafy Sapling → Blooming Canopy → Fruiting Harvest → Ancient Spirit Bonsai Tree.
-  - **Bichon Scholar Buddy**: Advances academically from Elementary Pupil → Undergrad Scholar (Oxford sky-blue cashmere scarf) → Master's Researcher → PhD Candidate → Grand PhD Doctor in midnight-navy mortarboard cap & diploma scroll.
-  - **Bichon Focus Receipt**: Copperplate Bichon crest, 5-tier atelier verification stamps, sawtooth itemization, EAN barcode, and plain-text copy.
-  - **Badminton Legends Case**: `3×3` collector portraits of Lin Dan, Lee Chong Wei, Chen Long, Taufik Hidayat, Peter Gade, Lee Zii Jia, Kento Momota, Chiharu Shida, and Huang Yaqiong with live milestone progress bars and color-portrait preview.
+- **Plugin settings, themes & focus companions**: One top-right Plugin settings panel contains Pomodoro timings, sound switches, five locally persisted themes, two focus companions (`terrarium` Focus Forest, `buddy` Bichon Library, or `none`), and global floating visibility (`smart`, `always`, or `off`).
+- **Granular accumulation companions (1 pomodoro = 1 entity) & fullscreen panoramas**: Every completed focus session immediately adds a real, inspectable hand-painted element; clicking either scene opens a full-viewport panorama:
+  - **Focus Forest**: Plants 1 watercolor botanical tree (cedar, oak, ginkgo, red maple, cherry blossom, or mountain fir) per pomodoro across open sunlit hills (or moonlit valley in dark mode). Each grove holds 60 trees and opens a new grove automatically.
+  - **Bichon Library**: Shelves 1 realistic 2.5D hardcover book per pomodoro (binding color matches project, height reflects duration, gold ribbon marks today). Shelves automatically expand (`1F`, `2F`, `3F`…) without limit, and the fullscreen Grand Library supports filtering by project.
 - **Instant hover tooltips & dual-channel pop-out companion**: Every button displays an instant hover tooltip (with warm-handoff zero delay across adjacent controls and shortcut badges). Clicking the **Pop-out** toggle opens an always-on-top Picture-in-Picture window in Chrome or seamlessly pops out a draggable in-page floating companion pod in Electron / DSH Desktop with active state and toast confirmation.
 - **Rewarding focus analytics**: Today Harvest Hero with goal ring, tactile focus stamps, best-streak record badge, and six-tier lifetime mastery bar; 7d / 30d / All-time trend chart with daily goal line and multi-level drill-down; 12-week heatmap paired with 24-hour golden rhythm detection; multi-color project & task investment; and a vertical focus timeline.
 - **Trustworthy records**: only fully completed pomodoros count toward totals and the daily goal. Abandoning or skipping a focus records the actual minutes as an "interrupted" entry once you have focused for 5 minutes or more, and leaves nothing behind below that. Finishing a break no longer logs a focus session.
@@ -143,7 +139,7 @@ Supported actions:
 - `delete`: Remove tasks and their child subtasks.
 - `stats`: Retrieve today's completed task count, focus minutes, and Pomodoro counts.
 - `project`: Create a new project.
-- `settings`: Adjust Pomodoro focus/short/long lengths, long-break interval, auto-start, completion sound, end alert, ticking, daily goal, `theme` (`studio-vivid`, `deep-teal`, `warm-orange`, `navy-blue`, or `rose-warm-gray`), `funWidget` (`terrarium`, `buddy`, `receipt`, `badges`, or `none`), and `companionFloat` (`smart`, `always`, or `off`).
+- `settings`: Adjust Pomodoro focus/short/long lengths, long-break interval, auto-start, completion sound, end alert, ticking, daily goal, `theme` (`studio-vivid`, `deep-teal`, `warm-orange`, `navy-blue`, or `rose-warm-gray`), `funWidget` (`terrarium`, `buddy`, or `none`), and `companionFloat` (`smart`, `always`, or `off`).
 
 ---
 

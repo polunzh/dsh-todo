@@ -15,10 +15,11 @@ test("preview static assets exist and are non-empty", () => {
     "preview/vendor/react-dom.production.min.js",
     "icon.svg",
     "scripts/screenshot.mjs",
-    "assets/terrarium.webp",
-    "assets/buddy-bichon.webp",
-    "assets/receipt-bichon.webp",
-    "assets/badges-badminton.webp",
+    "assets/forest-bg-light.webp",
+    "assets/forest-bg-dark.webp",
+    "assets/tree-1.webp",
+    "assets/book-1.webp",
+    "assets/buddy-bichon-3.webp",
   ];
   for (const rel of req) {
     const full = resolve(root, rel);
@@ -46,7 +47,7 @@ test("preview server serves index.html and vendored react", async () => {
     assert.equal(resIcon.status, 200);
     assert.equal(resIcon.headers.get("content-type"), "image/svg+xml; charset=utf-8");
 
-    const resWebp = await fetch(`${url}todo/api/assets/badges-badminton.webp`);
+    const resWebp = await fetch(`${url}todo/api/assets/tree-1.webp`);
     assert.equal(resWebp.status, 200);
     assert.equal(resWebp.headers.get("content-type"), "image/webp");
 

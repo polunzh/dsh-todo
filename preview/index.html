@@ -404,7 +404,7 @@
         ? requestedTodoTheme
         : "studio-vivid";
       const requestedFun = params.get("fun");
-      const funWidget = ["terrarium", "buddy", "receipt", "badges", "none"].includes(requestedFun)
+      const funWidget = ["terrarium", "buddy", "none"].includes(requestedFun)
         ? requestedFun
         : "terrarium";
       const requestedFloat = params.get("float");
@@ -461,6 +461,7 @@
         view: targetView,
         previewStage: Number.isInteger(stageParam) && stageParam >= 1 && stageParam <= 5 ? stageParam : null,
         galleryOpen: params.get("gallery") === "1",
+        fullscreen: params.get("fullscreen") === "1",
         popoutOpen: params.get("popout") === "1",
         hoverSelector: params.get("hover") || "",
       };

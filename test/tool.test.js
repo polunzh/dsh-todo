@@ -392,7 +392,7 @@ test("action=settings updates pomodoro settings", async () => {
       completeSound: false,
       tickSound: false,
       theme: "navy-blue",
-      funWidget: "badges",
+      funWidget: "buddy",
       companionFloat: "always",
     },
     opts,
@@ -403,7 +403,7 @@ test("action=settings updates pomodoro settings", async () => {
   assert.equal(result.settings.tickSound, false);
   assert.equal(result.settings.completeSound, false);
   assert.equal(result.settings.theme, "navy-blue");
-  assert.equal(result.settings.funWidget, "badges");
+  assert.equal(result.settings.funWidget, "buddy");
   assert.equal(result.settings.companionFloat, "always");
   assert.match(result.summary, /番茄设置/);
   assert.equal(readState(opts).settings.focusMinutes, 50);

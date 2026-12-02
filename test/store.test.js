@@ -765,7 +765,7 @@ test("funWidget and companionFloat default, normalize, validate, and persist", (
   const initial = readState({ dataDir: testDir });
   assert.equal(initial.settings.funWidget, "terrarium");
   assert.equal(initial.settings.companionFloat, "smart");
-  assert.deepEqual(FUN_WIDGETS, ["terrarium", "buddy", "receipt", "badges", "none"]);
+  assert.deepEqual(FUN_WIDGETS, ["terrarium", "buddy", "none"]);
   assert.deepEqual(COMPANION_FLOATS, ["smart", "always", "off"]);
 
   for (const widget of FUN_WIDGETS) {

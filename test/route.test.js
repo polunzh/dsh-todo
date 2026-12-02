@@ -416,20 +416,23 @@ test("GET /todo/api/assets/*.webp serves bundled companion artwork safely", asyn
   }
 
   for (const file of [
-    "terrarium.webp",
-    "terrarium-1.webp",
-    "terrarium-2.webp",
-    "terrarium-3.webp",
-    "terrarium-4.webp",
-    "terrarium-5.webp",
-    "buddy-bichon.webp",
-    "buddy-bichon-1.webp",
-    "buddy-bichon-2.webp",
+    "forest-bg-light.webp",
+    "forest-bg-dark.webp",
+    "tree-1.webp",
+    "tree-2.webp",
+    "tree-3.webp",
+    "tree-4.webp",
+    "tree-5.webp",
+    "tree-6.webp",
+    "book-1.webp",
+    "book-2.webp",
+    "book-3.webp",
+    "book-4.webp",
+    "book-5.webp",
+    "book-6.webp",
+    "book-7.webp",
+    "book-8.webp",
     "buddy-bichon-3.webp",
-    "buddy-bichon-4.webp",
-    "buddy-bichon-5.webp",
-    "receipt-bichon.webp",
-    "badges-badminton.webp",
   ]) {
     const res = await rawCall("GET", `${PREFIX}/assets/${file}`);
     assert.equal(res.status, 200, `${file} should return 200`);
@@ -437,11 +440,11 @@ test("GET /todo/api/assets/*.webp serves bundled companion artwork safely", asyn
     assert.ok(res.buf.length > 5000, `${file} should contain binary WebP payload`);
   }
 
-  const headRes = await rawCall("HEAD", `${PREFIX}/assets/terrarium.webp`);
+  const headRes = await rawCall("HEAD", `${PREFIX}/assets/forest-bg-light.webp`);
   assert.equal(headRes.status, 200);
   assert.equal(headRes.buf.length, 0);
 
-  const badMethod = await call("POST", `${PREFIX}/assets/terrarium.webp`, {});
+  const badMethod = await call("POST", `${PREFIX}/assets/forest-bg-light.webp`, {});
   assert.equal(badMethod.status, 405);
   assert.equal(badMethod.headers.Allow, "GET, HEAD");
 

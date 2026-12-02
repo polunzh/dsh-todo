@@ -818,23 +818,29 @@ test("统计与趣味组件派生计算（连胜纪录、生涯等级、热力�
   assert.equal(share.items.length, 2);
   assert.equal(share.items[0].color, "tomato");
 
-  const badges = evaluateBadges(sessions, today, 8);
-  assert.equal(badges.length, 9);
-  const byId = Object.fromEntries(badges.map((b) => [b.id, b]));
-  assert.equal(byId.lcw.unlocked, true, "7 天连胜应点亮李宗伟");
-  assert.equal(byId.chenlong.unlocked, true, "零中断四连应点亮谌龙");
-  assert.equal(byId.taufik.unlocked, true, "超额完成应点亮陶菲克");
-  assert.equal(byId.lzj.unlocked, true, "单日四连应点亮李梓嘉");
-  assert.equal(byId.momota.unlocked, true, "09:00 前完成应点亮桃田贤斗");
-  assert.equal(byId.shida.unlocked, true, "周末四番应点亮志田千阳");
-  assert.equal(byId.hyq.unlocked, true, "21:00 后完成应点亮黄雅琼");
-  assert.equal(byId.lindan.unlocked, false, "未满 100 个时林丹保持待点亮");
-  assert.equal(byId.gade.unlocked, false, "未满 50 小时时盖德保持待点亮");
+  const forest = preview.buildForestModel(
+    sessions,
+    [{ id: "t-1", title: "审阅路线图", projectId: "p-1" }, { id: "t-2", title: "边界测试", projectId: null }],
+    [{ id: "p-1", name: "工作", color: "#d94f4f" }],
+    today,
+  );
+  assert.equal(forest.totalTrees, 18, "仅已完成番茄种树，中断不计入");
+  assert.equal(forest.todayTrees, 9);
+  assert.equal(forest.groves.length, 1);
+  assert.equal(forest.tierKey, "pom.forest.tier2");
 
-  const receipt = buildTodayReceipt(sessions, [{ id: "t-1", title: "审阅路线图" }, { id: "t-2", title: "边界测试" }], today, stats, 0);
-  assert.equal(receipt.serial, "#20261129-09");
-  assert.match(receipt.plainText, /BICHON FOCUS ATELIER/);
-  assert.equal(receipt.rows.length, 2);
+  const library = preview.buildLibraryModel(
+    sessions,
+    [{ id: "t-1", title: "审阅路线图", projectId: "p-1" }, { id: "t-2", title: "边界测试", projectId: null }],
+    [{ id: "p-1", name: "工作", color: "#d94f4f" }],
+    today,
+    10,
+  );
+  assert.equal(library.totalBooks, 18);
+  assert.equal(library.todayBooks, 9);
+  assert.equal(library.shelves.length, 2, "每层 10 本，18 本自动排成 2 层书架");
+  assert.equal(library.tierKey, "pom.library.tier2");
+  assert.equal(library.books[0].code, "No.001");
 
   // 全局悬浮显隐策略：smart 仅活跃时显示，在番茄钟视图内自动隐身
   const idlePom = freshPomodoro(DEFAULT_SETTINGS);
@@ -852,46 +858,38 @@ test("统计与趣味组件派生计算（连胜纪录、生涯等级、热力�
   );
 });
 
-test("五阶成长演化计算与悬浮小窗双通道显式弹出（Electron 回退 + 双向开关）", async () => {
+test("森林自动分林区、书架自动添层与悬浮小窗双通道显式弹出", async () => {
   const {
-    EVOLUTION_TIERS,
-    computeCompanionEvolution,
-    computeTerrariumState,
+    FOREST_GROVE_CAPACITY,
+    buildForestModel,
+    buildLibraryModel,
     toggleCompanionPopout,
     isCompanionPopoutOpen,
   } = preview;
 
-  assert.deepEqual(EVOLUTION_TIERS, [0, 180, 600, 1500, 3600]);
+  assert.equal(FOREST_GROVE_CAPACITY, 60);
 
-  const lv1 = computeCompanionEvolution(0);
-  assert.equal(lv1.stage, 1);
-  assert.equal(lv1.nextStage, 2);
-  assert.equal(lv1.nextHours, 3);
-  assert.equal(lv1.hoursLeft, 3);
-  assert.equal(lv1.stages.filter((s) => s.unlocked).length, 1);
+  // 生成 65 个已完成番茄：森林自动拆为 2 片林区（60 + 5），每层 20 本书自动扩展为 4 层书架
+  const manySessions = Array.from({ length: 65 }, (_, i) => ({
+    id: `m-${i + 1}`,
+    taskId: "t-1",
+    startedAt: 1764000000000 + i * 3600000,
+    endedAt: 1764000000000 + i * 3600000 + 25 * 60000,
+    minutes: i % 5 === 0 ? 45 : 25,
+    completed: true,
+  }));
+  const bigForest = buildForestModel(manySessions, [{ id: "t-1", title: "长程攻坚", projectId: "p-1" }], [{ id: "p-1", name: "工作", color: "#c94c4c" }], "2026-11-29");
+  assert.equal(bigForest.totalTrees, 65);
+  assert.equal(bigForest.groves.length, 2);
+  assert.equal(bigForest.groves[0].trees.length, 60);
+  assert.equal(bigForest.groves[1].trees.length, 5);
+  assert.equal(bigForest.tierKey, "pom.forest.tier4");
 
-  // 14.5 小时（870 分钟）：处于 Lv.3（10h..25h），距 Lv.4 差 10.5 小时，当前段进度 30%
-  const lv3 = computeCompanionEvolution(870);
-  assert.equal(lv3.stage, 3);
-  assert.equal(lv3.hours, 14.5);
-  assert.equal(lv3.nextStage, 4);
-  assert.equal(lv3.nextHours, 25);
-  assert.equal(lv3.hoursLeft, 10.5);
-  assert.equal(lv3.pct, 30);
-  assert.equal(lv3.stages[2].current, true);
-  assert.equal(lv3.stages[3].unlocked, false);
-  assert.equal(lv3.stages[4].hoursLeft, 45.5);
-
-  const lv5 = computeCompanionEvolution(3900);
-  assert.equal(lv5.stage, 5);
-  assert.equal(lv5.maxed, true);
-  assert.equal(lv5.pct, 100);
-  assert.equal(lv5.nextStage, null);
-
-  // 生态瓶阶段永久跟随生涯累计时长，不因今日 0 番茄退回 Lv.1
-  const terra = computeTerrariumState({ todayCount: 0, goal: 8, totalMinutes: 1600 });
-  assert.equal(terra.stage, 4);
-  assert.equal(terra.stageKey, "pom.terrarium.stage4");
+  const bigLibrary = buildLibraryModel(manySessions, [{ id: "t-1", title: "长程攻坚", projectId: "p-1" }], [{ id: "p-1", name: "工作", color: "#c94c4c" }], "2026-11-29", 20);
+  assert.equal(bigLibrary.totalBooks, 65);
+  assert.equal(bigLibrary.shelves.length, 4, "65 本书按每层 20 本应自动添加至 4 层书架");
+  assert.equal(bigLibrary.shelves[3].books.length, 5);
+  assert.equal(bigLibrary.tierKey, "pom.library.tier3");
 
   // 模拟 Electron 宿主：window.documentPictureInPicture 存在但 requestWindow 抛错拒绝
   const origPip = globalThis.window && globalThis.window.documentPictureInPicture;
