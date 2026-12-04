@@ -49,7 +49,7 @@ function changedFields(local, remote) {
     .map((field) => ({ field, localValue: local[field] ?? null, remoteValue: remote[field] ?? null }));
 }
 
-export function previewImport(localState, cloudState) {
+export function previewImport(localState, cloudState, { cloudIsNew = false } = {}) {
   const local = validate(localState);
   const cloud = validate(cloudState);
   const preview = { local: {}, cloud: {}, merged: {}, conflicts: [] };
@@ -70,6 +70,6 @@ export function previewImport(localState, cloudState) {
     Object.fromEntries(sharedSettings.map((key) => [key, local.settings[key]])),
     Object.fromEntries(sharedSettings.map((key) => [key, cloud.settings[key]])),
   );
-  if (settings.length) preview.conflicts.push({ kind: "settings", id: "account", fields: settings });
+  if (settings.length && !cloudIsNew) preview.conflicts.push({ kind: "settings", id: "account", fields: settings });
   return preview;
 }

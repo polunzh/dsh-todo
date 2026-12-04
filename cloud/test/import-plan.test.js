@@ -12,7 +12,8 @@ const task = (id, title) => ({
 test("import preview counts a local library against an empty account", () => {
   const local = emptyState();
   local.tasks.push(task("task-local", "Local task"));
-  const preview = previewImport(local, emptyState());
+  local.settings.focusMinutes = 45;
+  const preview = previewImport(local, emptyState(), { cloudIsNew: true });
   assert.deepEqual(preview.local, { tasks: 1, projects: 0, sessions: 0 });
   assert.deepEqual(preview.cloud, { tasks: 0, projects: 0, sessions: 0 });
   assert.deepEqual(preview.merged, { tasks: 1, projects: 0, sessions: 0 });
