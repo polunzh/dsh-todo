@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>dsh-todo · 时间去向高保真设计稿</title>
+  <style>
+    :root {
+      --dsw-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --dsw-alias-bg-base: #f9fafb;
+      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-bg-layer-2: #f3f5f8;
+      --dsw-alias-label-primary: #0f1115;
+      --dsw-alias-label-secondary: #585e66;
+      --dsw-alias-label-tertiary: #7c828c;
+      --dsw-alias-border-l1: rgba(15, 17, 21, 0.08);
+      --dsw-alias-border-l2: rgba(15, 17, 21, 0.14);
+      --dsw-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+
+      /* Brand & Unified Project Semantic Palette */
+      --todo-accent: #10a37f;
+      --todo-accent-ink: #08745a;
+      --todo-accent-tint: rgba(16, 163, 127, 0.12);
+      --todo-proj-tomato: #e04848;
+      --todo-proj-amber: #d97706;
+      --todo-proj-lime: #10a37f;
+      --todo-proj-sky: #4176e6;
+      --todo-proj-grape: #8b5cf6;
+      --todo-proj-slate: #64748b;
+      --todo-proj-inbox: #5b7396;
+      --todo-proj-deleted: #8b95a5;
+    }
+
+    .dark-scope {
+      --dsw-alias-bg-base: #151517;
+      --dsw-alias-bg-layer-1: #232324;
+      --dsw-alias-bg-layer-2: #2c2c2e;
+      --dsw-alias-label-primary: #f9fafb;
+      --dsw-alias-label-secondary: #cfd3d6;
+      --dsw-alias-label-tertiary: #9aa1ab;
+      --dsw-alias-border-l1: rgba(255, 255, 255, 0.09);
+      --dsw-alias-border-l2: rgba(255, 255, 255, 0.16);
+      --dsw-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+
+      --todo-accent: #45c9a5;
+      --todo-accent-ink: #7ce0c3;
+      --todo-accent-tint: rgba(69, 201, 165, 0.16);
+      --todo-proj-tomato: #f25a5a;
+      --todo-proj-amber: #f59e0b;
+      --todo-proj-lime: #34d399;
+      --todo-proj-sky: #7aaaff;
+      --todo-proj-grape: #a78bfa;
+      --todo-proj-slate: #94a3b8;
+      --todo-proj-inbox: #7e97bd;
+      --todo-proj-deleted: #8792a2;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px;
+      background: #eef1f6;
+      color: var(--dsw-alias-label-primary);
+      font-family: var(--dsw-font-family);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .board {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    .board-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(15, 17, 21, 0.1);
+    }
+    .board-head h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .board-head span { font-size: 12px; color: #61666b; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      align-items: start;
+    }
+
+    .frame {
+      background: var(--dsw-alias-bg-base);
+      border: 1px solid rgba(15, 17, 21, 0.08);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .frame.dark-scope {
+      border-color: rgba(255, 255, 255, 0.08);
+      color: var(--dsw-alias-label-primary);
+    }
+    .frame-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .frame-cap code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-tertiary);
+    }
+
+    /* Card Surface */
+    .alloc-card {
+      background: var(--dsw-alias-bg-layer-1);
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 12px;
+      box-shadow: var(--dsw-shadow-sm);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .alloc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .alloc-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .alloc-title-wrap h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--dsw-alias-label-primary);
+    }
+    .alloc-sub {
+      font-size: 11.5px;
+      color: var(--dsw-alias-label-tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(65, 118, 230, 0.12);
+      color: var(--todo-proj-sky);
+      border: 1px solid rgba(65, 118, 230, 0.25);
+    }
+    .alloc-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .merge-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+      font-size: 11px;
+      font-weight: 550;
+    }
+    .merge-btn.is-on {
+      background: var(--todo-accent-tint);
+      border-color: rgba(16, 163, 127, 0.3);
+      color: var(--todo-accent-ink);
+    }
+    .seg-tabs {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 1px solid var(--dsw-alias-border-l1);
+    }
+    .seg-tab {
+      height: 20px;
+      padding: 0 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--dsw-alias-label-secondary);
+      display: inline-flex;
+      align-items: center;
+    }
+    .seg-tab.is-active {
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Breakdown Body: Donut Left + Top Tasks Right */
+    .alloc-body {
+      display: grid;
+      grid-template-columns: 196px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .donut-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding-right: 14px;
+      border-right: 1px solid var(--dsw-alias-border-l1);
+    }
+    .donut-box {
+      position: relative;
+      width: 144px;
+      height: 144px;
+      display: grid;
+      place-items: center;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+    .donut-center-val {
+      font-size: 16px;
+      font-weight: 720;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--dsw-alias-label-primary);
+      line-height: 1.2;
+    }
+    .donut-center-cap {
+      font-size: 10.5px;
+      color: var(--dsw-alias-label-tertiary);
+      margin-top: 2px;
+      max-width: 88px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .donut-legend {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .legend-row.is-dim { opacity: 0.38; }
+    .legend-row.is-selected {
+      background: rgba(65, 118, 230, 0.10);
+      font-weight: 600;
+    }
+    .legend-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--dsw-alias-label-primary);
+    }
+    .legend-meta {
+      font-size: 11px;
+      color: var(--dsw-alias-label-secondary);
+      white-space: nowrap;
+    }
+
+    /* Dots */
+    .pdot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: none;
+    }
+    .pdot.c-inbox { background: var(--todo-proj-inbox); }
+    .pdot.c-sky { background: var(--todo-proj-sky); }
+    .pdot.c-lime { background: var(--todo-proj-lime); }
+    .pdot.c-amber { background: var(--todo-proj-amber); }
+    .pdot.c-tomato { background: var(--todo-proj-tomato); }
+    .pdot.c-grape { background: var(--todo-proj-grape); }
+    .pdot.c-deleted {
+      background: transparent;
+      border: 1.5px dashed var(--todo-proj-deleted);
+    }
+
+    /* Right Column: Task Bars */
+    .rank-col {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+    .rank-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rank-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 12.5px;
+    }
+    .rank-name {
+      font-weight: 520;
+      color: var(--dsw-alias-label-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .rank-name.is-deleted {
+      color: var(--dsw-alias-label-secondary);
+    }
+    .merge-badge {
+      flex: none;
+      padding: 0 5px;
+      height: 16px;
+      line-height: 16px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+      border: 1px solid var(--dsw-alias-border-l1);
+    }
+    .proj-chip {
+      flex: none;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .proj-chip.c-inbox { background: rgba(91, 115, 150, 0.13); color: var(--todo-proj-inbox); }
+    .proj-chip.c-sky { background: rgba(65, 118, 230, 0.13); color: var(--todo-proj-sky); }
+    .proj-chip.c-lime { background: rgba(16, 163, 127, 0.13); color: var(--todo-proj-lime); }
+    .proj-chip.c-amber { background: rgba(217, 119, 6, 0.13); color: var(--todo-proj-amber); }
+    .proj-chip.c-deleted {
+      background: transparent;
+      border: 1px dashed var(--dsw-alias-border-l2);
+      color: var(--dsw-alias-label-tertiary);
+    }
+
+    .pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      flex: none;
+    }
+    .pips i {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 50%;
+      display: block;
+    }
+    .pips.c-inbox i { background: var(--todo-proj-inbox); }
+    .pips.c-sky i { background: var(--todo-proj-sky); }
+    .pips.c-lime i { background: var(--todo-proj-lime); }
+    .pips.c-amber i { background: var(--todo-proj-amber); }
+    .pips.c-deleted i { background: var(--todo-proj-deleted); opacity: 0.65; }
+    .pips-plus {
+      font-size: 10px;
+      font-weight: 650;
+      color: var(--dsw-alias-label-tertiary);
+      margin-left: 1px;
+    }
+
+    .rank-mins {
+      margin-left: auto;
+      flex: none;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--dsw-alias-label-secondary);
+      white-space: nowrap;
+    }
+    .rank-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--dsw-alias-bg-layer-2);
+      overflow: hidden;
+    }
+    .rank-fill {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+    .rank-fill.c-inbox { background: linear-gradient(90deg, color-mix(in oklab, var(--todo-proj-inbox) 80%, transparent), var(--todo-proj-inbox)); }
+    .rank-fill.c-sky { background: linear-gradient(90deg, color-mix(in oklab, var(--todo-proj-sky) 82%, transparent), var(--todo-proj-sky)); }
+    .rank-fill.c-lime { background: linear-gradient(90deg, color-mix(in oklab, var(--todo-proj-lime) 82%, transparent), var(--todo-proj-lime)); }
+    .rank-fill.c-amber { background: linear-gradient(90deg, color-mix(in oklab, var(--todo-proj-amber) 82%, transparent), var(--todo-proj-amber)); }
+    .rank-fill.c-deleted {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(139, 149, 165, 0.52) 0px,
+        rgba(139, 149, 165, 0.52) 4px,
+        rgba(139, 149, 165, 0.18) 4px,
+        rgba(139, 149, 165, 0.18) 8px
+      );
+    }
+
+    /* Galaxy / Constellation View */
+    .galaxy-stage {
+      position: relative;
+      border-radius: 10px;
+      background:
+        radial-gradient(circle at 24% 30%, rgba(91, 115, 150, 0.09), transparent 52%),
+        radial-gradient(circle at 76% 68%, rgba(65, 118, 230, 0.10), transparent 48%),
+        var(--dsw-alias-bg-layer-2);
+      border: 1px solid var(--dsw-alias-border-l1);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .galaxy-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: var(--dsw-alias-label-tertiary);
+    }
+
+    /* Mobile Frame */
+    .mobile-wrap {
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .mobile-card .alloc-body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+    .mobile-card .donut-col {
+      padding-right: 0;
+      padding-bottom: 12px;
+      border-right: 0;
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+    }
+    .mobile-card .donut-legend {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 10px;
+    }
+    .mobile-card .legend-row {
+      width: auto;
+      background: var(--dsw-alias-bg-layer-2);
+      padding: 3px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="board">
+    <div class="board-head">
+      <h1>dsh-todo · 「时间去向」高保真设计稿（桌面亮色 / 筛选态 / 星图彩蛋 / 暗色与移动端）</h1>
+      <span>真实组件变量还原 · 左环右榜 + 统一语义色 + 同名聚合 + 已归档斜纹</span>
+    </div>
+
+    <!-- Row 1: Desktop Light Default & Filtered -->
+    <div class="grid-2">
+      <!-- State 1: Default Breakdown (Matches user's real data, now vivid & legible!) -->
+      <div class="frame">
+        <div class="frame-cap">
+          <span>状态 A · 桌面亮色默认态（收件箱 + 已归档 + 合并同名后 LLM 自然浮现）</span>
+          <code>&gt; 860px · Light</code>
+        </div>
+        <section class="alloc-card">
+          <div class="alloc-head">
+            <div class="alloc-title-wrap">
+              <h3>时间去向</h3>
+              <span class="alloc-sub">项目占比与任务投入 · 8小时 50分</span>
+            </div>
+            <div class="alloc-controls">
+              <span class="merge-btn is-on">合并同名</span>
+              <div class="seg-tabs">
+                <span class="seg-tab is-active">分布</span>
+                <span class="seg-tab">星图</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="alloc-body">
+            <div class="donut-col">
+              <div class="donut-box">
+                <svg width="144" height="144" viewBox="0 0 144 144" aria-hidden="true">
+                  <!-- Track -->
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="rgba(15,17,21,0.05)" stroke-width="18" />
+                  <!-- Circumference = 339.29, 3 gaps * 3 = 9, arc sum = 330.29 -->
+                  <!-- Segment 1: 收件箱 57% -> 188 -->
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-inbox)" stroke-width="18"
+                    stroke-dasharray="188 339.3" stroke-dashoffset="0" transform="rotate(-90 72 72)" />
+                  <!-- Segment 2: 已归档 38% -> 125 -->
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-deleted)" stroke-width="18" stroke-opacity="0.55"
+                    stroke-dasharray="125 339.3" stroke-dashoffset="-191" transform="rotate(-90 72 72)" />
+                  <!-- Segment 3: LLM 5% -> 17.3 -->
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-sky)" stroke-width="18"
+                    stroke-dasharray="17.3 339.3" stroke-dashoffset="-319" transform="rotate(-90 72 72)" />
+                </svg>
+                <div class="donut-center">
+                  <span class="donut-center-val">8h 50m</span>
+                  <span class="donut-center-cap">3 个去向</span>
+                </div>
+              </div>
+              <div class="donut-legend">
+                <div class="legend-row">
+                  <span class="pdot c-inbox"></span>
+                  <span class="legend-name">收件箱</span>
+                  <span class="legend-meta">57% · 5小时 5分</span>
+                </div>
+                <div class="legend-row">
+                  <span class="pdot c-deleted"></span>
+                  <span class="legend-name">已归档任务</span>
+                  <span class="legend-meta">38% · 3小时 20分</span>
+                </div>
+                <div class="legend-row">
+                  <span class="pdot c-sky"></span>
+                  <span class="legend-name">LLM</span>
+                  <span class="legend-meta">5% · 25分钟</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rank-col">
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-deleted"></span>
+                  <span class="rank-name is-deleted">已删除任务</span>
+                  <span class="proj-chip c-deleted">已归档</span>
+                  <span class="pips c-deleted"><i></i><i></i><i></i><i></i><span class="pips-plus">+4</span></span>
+                  <span class="rank-mins">3小时 20分 · 8 个</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-deleted" style="width: 100%"></span></div>
+              </div>
+
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-inbox"></span>
+                  <span class="rank-name">30 minutes every day</span>
+                  <span class="merge-badge">×4</span>
+                  <span class="proj-chip c-inbox">收件箱</span>
+                  <span class="pips c-inbox"><i></i><i></i><i></i><i></i><span class="pips-plus">+1</span></span>
+                  <span class="rank-mins">2小时 20分 · 5 个</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-inbox" style="width: 70%"></span></div>
+              </div>
+
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-inbox"></span>
+                  <span class="rank-name">Weekly review</span>
+                  <span class="proj-chip c-inbox">收件箱</span>
+                  <span class="pips c-inbox"><i></i><i></i><i></i></span>
+                  <span class="rank-mins">1小时 30分 · 3 个</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-inbox" style="width: 45%"></span></div>
+              </div>
+
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-sky"></span>
+                  <span class="rank-name">LLM Eval &amp; Prompt Tuning</span>
+                  <span class="proj-chip c-sky">LLM</span>
+                  <span class="pips c-sky"><i></i></span>
+                  <span class="rank-mins">25分钟 · 1 个</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-sky" style="width: 14%"></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- State 2: Galaxy / Constellation Surprise View (Multi-project Rich Example) -->
+      <div class="frame">
+        <div class="frame-cap">
+          <span>状态 B · 惊喜模式「星图」视图（气泡面积 ∝ 时长，悬停/点击联动筛选）</span>
+          <code>Constellation · Light</code>
+        </div>
+        <section class="alloc-card">
+          <div class="alloc-head">
+            <div class="alloc-title-wrap">
+              <h3>时间去向</h3>
+              <span class="alloc-sub">近 7 天 · 11小时 45分</span>
+            </div>
+            <div class="alloc-controls">
+              <span class="merge-btn is-on">合并同名</span>
+              <div class="seg-tabs">
+                <span class="seg-tab">分布</span>
+                <span class="seg-tab is-active">星图</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="galaxy-stage">
+            <svg width="100%" height="206" viewBox="0 0 540 206" aria-hidden="true">
+              <defs>
+                <radialGradient id="g-sky" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#7aaaff" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#4176e6" stop-opacity="0.88" />
+                </radialGradient>
+                <radialGradient id="g-lime" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#34d399" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#10a37f" stop-opacity="0.88" />
+                </radialGradient>
+                <radialGradient id="g-amber" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#d97706" stop-opacity="0.88" />
+                </radialGradient>
+                <radialGradient id="g-inbox" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#7e97bd" stop-opacity="0.92" />
+                  <stop offset="100%" stop-color="#5b7396" stop-opacity="0.86" />
+                </radialGradient>
+                <radialGradient id="g-grape" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.88" />
+                </radialGradient>
+              </defs>
+              <!-- Subtle orbit rings -->
+              <circle cx="270" cy="103" r="46" fill="none" stroke="rgba(15,17,21,0.05)" stroke-dasharray="3 4" />
+              <circle cx="270" cy="103" r="88" fill="none" stroke="rgba(15,17,21,0.04)" stroke-dasharray="3 4" />
+              <circle cx="270" cy="103" r="134" fill="none" stroke="rgba(15,17,21,0.035)" stroke-dasharray="3 4" />
+
+              <!-- Bubble 1: 30 minutes every day (center-left) -->
+              <circle cx="212" cy="104" r="58" fill="url(#g-inbox)" />
+              <circle cx="212" cy="104" r="61" fill="none" stroke="rgba(91,115,150,0.22)" stroke-width="2" />
+              <text x="212" y="96" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="650">30 min every…</text>
+              <text x="212" y="114" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="10.5">2h 20m · ×4</text>
+
+              <!-- Bubble 2: LLM Agent Eval (sky) -->
+              <circle cx="332" cy="96" r="52" fill="url(#g-sky)" />
+              <text x="332" y="90" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="650">LLM Eval</text>
+              <text x="332" y="107" text-anchor="middle" fill="rgba(255,255,255,0.9)" font-size="10.5">3h 15m · 32%</text>
+
+              <!-- Bubble 3: 设计系统改版 (lime) -->
+              <circle cx="116" cy="76" r="39" fill="url(#g-lime)" />
+              <text x="116" y="72" text-anchor="middle" fill="#fff" font-size="11" font-weight="650">设计系统</text>
+              <text x="116" y="88" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="10">1h 50m</text>
+
+              <!-- Bubble 4: 阅读笔记 (amber) -->
+              <circle cx="424" cy="126" r="34" fill="url(#g-amber)" />
+              <text x="424" y="122" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="650">阅读笔记</text>
+              <text x="424" y="137" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="10">1h 20m</text>
+
+              <!-- Bubble 5: 周报复盘 (grape) -->
+              <circle cx="132" cy="152" r="27" fill="url(#g-grape)" />
+              <text x="132" y="149" text-anchor="middle" fill="#fff" font-size="10" font-weight="650">周报</text>
+              <text x="132" y="162" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="9.5">50m</text>
+
+              <!-- Bubble 6: 已归档 (dashed subtle satellite) -->
+              <circle cx="418" cy="54" r="28" fill="rgba(139,149,165,0.18)" stroke="var(--todo-proj-deleted)" stroke-width="1.5" stroke-dasharray="4 3" />
+              <text x="418" y="51" text-anchor="middle" fill="#585e66" font-size="10" font-weight="600">已归档</text>
+              <text x="418" y="64" text-anchor="middle" fill="#7c828c" font-size="9.5">55m</text>
+            </svg>
+            <div class="galaxy-foot">
+              <span>气泡面积按投入时长比例缩放 · 点击气泡按项目下钻</span>
+              <span>6 项活跃焦点</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Row 2: Mobile Light & Desktop Dark (Filter Active) -->
+    <div class="mobile-wrap">
+      <!-- State 3: Mobile <= 860px -->
+      <div class="frame mobile-card">
+        <div class="frame-cap">
+          <span>状态 C · 移动端窄屏折叠</span>
+          <code>390px · Mobile</code>
+        </div>
+        <section class="alloc-card">
+          <div class="alloc-head">
+            <div class="alloc-title-wrap">
+              <h3>时间去向</h3>
+              <span class="alloc-sub">8h 50m</span>
+            </div>
+            <div class="seg-tabs">
+              <span class="seg-tab is-active">分布</span>
+              <span class="seg-tab">星图</span>
+            </div>
+          </div>
+
+          <div class="alloc-body">
+            <div class="donut-col">
+              <div class="donut-box" style="width: 126px; height: 126px;">
+                <svg width="126" height="126" viewBox="0 0 144 144" aria-hidden="true">
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="rgba(15,17,21,0.05)" stroke-width="18" />
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-inbox)" stroke-width="18"
+                    stroke-dasharray="188 339.3" stroke-dashoffset="0" transform="rotate(-90 72 72)" />
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-deleted)" stroke-width="18" stroke-opacity="0.55"
+                    stroke-dasharray="125 339.3" stroke-dashoffset="-191" transform="rotate(-90 72 72)" />
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-sky)" stroke-width="18"
+                    stroke-dasharray="17.3 339.3" stroke-dashoffset="-319" transform="rotate(-90 72 72)" />
+                </svg>
+                <div class="donut-center">
+                  <span class="donut-center-val" style="font-size: 14px;">8h 50m</span>
+                  <span class="donut-center-cap">3 个去向</span>
+                </div>
+              </div>
+              <div class="donut-legend">
+                <div class="legend-row">
+                  <span class="pdot c-inbox"></span>
+                  <span class="legend-name">收件箱</span>
+                  <span class="legend-meta">57%</span>
+                </div>
+                <div class="legend-row">
+                  <span class="pdot c-deleted"></span>
+                  <span class="legend-name">已归档</span>
+                  <span class="legend-meta">38%</span>
+                </div>
+                <div class="legend-row">
+                  <span class="pdot c-sky"></span>
+                  <span class="legend-name">LLM</span>
+                  <span class="legend-meta">5%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rank-col">
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-deleted"></span>
+                  <span class="rank-name is-deleted">已删除任务</span>
+                  <span class="rank-mins">3h 20m · 8 个</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-deleted" style="width: 100%"></span></div>
+              </div>
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-inbox"></span>
+                  <span class="rank-name">30 minutes every day</span>
+                  <span class="merge-badge">×4</span>
+                  <span class="rank-mins">2h 20m · 5 个</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-inbox" style="width: 70%"></span></div>
+              </div>
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-sky"></span>
+                  <span class="rank-name">LLM Eval &amp; Tuning</span>
+                  <span class="rank-mins">25m · 1 个</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-sky" style="width: 14%"></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- State 4: Desktop Dark + Active Project Drill-Down -->
+      <div class="frame dark-scope">
+        <div class="frame-cap">
+          <span>状态 D · 暗色主题 + 点击扇区筛选「LLM」（颜色与图例 100% 统一）</span>
+          <code>&gt; 860px · Dark · Filtered</code>
+        </div>
+        <section class="alloc-card">
+          <div class="alloc-head">
+            <div class="alloc-title-wrap">
+              <h3>时间去向</h3>
+              <span class="filter-pill">
+                <span class="pdot c-sky" style="width:6px;height:6px;"></span>
+                仅看：LLM ×
+              </span>
+            </div>
+            <div class="alloc-controls">
+              <span class="merge-btn is-on">合并同名</span>
+              <div class="seg-tabs">
+                <span class="seg-tab is-active">分布</span>
+                <span class="seg-tab">星图</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="alloc-body">
+            <div class="donut-col">
+              <div class="donut-box">
+                <svg width="144" height="144" viewBox="0 0 144 144" aria-hidden="true">
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="18" />
+                  <!-- Dimmed others -->
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-inbox)" stroke-width="18" stroke-opacity="0.25"
+                    stroke-dasharray="150 339.3" stroke-dashoffset="0" transform="rotate(-90 72 72)" />
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-lime)" stroke-width="18" stroke-opacity="0.25"
+                    stroke-dasharray="76 339.3" stroke-dashoffset="-154" transform="rotate(-90 72 72)" />
+                  <!-- Highlighted LLM segment -->
+                  <circle cx="72" cy="72" r="54" fill="none" stroke="var(--todo-proj-sky)" stroke-width="21"
+                    stroke-dasharray="105 339.3" stroke-dashoffset="-234" transform="rotate(-90 72 72)" />
+                </svg>
+                <div class="donut-center">
+                  <span class="donut-center-val" style="color: var(--todo-proj-sky);">32%</span>
+                  <span class="donut-center-cap" style="color: var(--dsw-alias-label-secondary);">LLM · 3h 15m</span>
+                </div>
+              </div>
+              <div class="donut-legend">
+                <div class="legend-row is-dim">
+                  <span class="pdot c-inbox"></span>
+                  <span class="legend-name">收件箱</span>
+                  <span class="legend-meta">45% · 4小时 35分</span>
+                </div>
+                <div class="legend-row is-selected">
+                  <span class="pdot c-sky"></span>
+                  <span class="legend-name">LLM</span>
+                  <span class="legend-meta">32% · 3小时 15分</span>
+                </div>
+                <div class="legend-row is-dim">
+                  <span class="pdot c-lime"></span>
+                  <span class="legend-name">设计系统</span>
+                  <span class="legend-meta">23% · 2小时 20分</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rank-col">
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-sky"></span>
+                  <span class="rank-name">Prompt 评测与 Badcase 整理</span>
+                  <span class="proj-chip c-sky">LLM</span>
+                  <span class="pips c-sky"><i></i><i></i><i></i><i></i></span>
+                  <span class="rank-mins">1小时 40分 · 4 个番茄</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-sky" style="width: 100%"></span></div>
+              </div>
+
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-sky"></span>
+                  <span class="rank-name">RAG 检索召回优化</span>
+                  <span class="proj-chip c-sky">LLM</span>
+                  <span class="pips c-sky"><i></i><i></i><i></i></span>
+                  <span class="rank-mins">1小时 10分 · 3 个番茄</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-sky" style="width: 70%"></span></div>
+              </div>
+
+              <div class="rank-row">
+                <div class="rank-line">
+                  <span class="pdot c-sky"></span>
+                  <span class="rank-name">Context Window 压测</span>
+                  <span class="proj-chip c-sky">LLM</span>
+                  <span class="pips c-sky"><i></i></span>
+                  <span class="rank-mins">25分钟 · 1 个番茄</span>
+                </div>
+                <div class="rank-track"><span class="rank-fill c-sky" style="width: 25%"></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

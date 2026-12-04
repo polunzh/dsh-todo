@@ -982,3 +982,83 @@ test("超大体量加固：万级番茄计算性能与书架虚拟滚动窗口�
   assert.equal(wingLib.wingIndex, 1);
   assert.ok(wingLib.books.every((b) => b.projectId === firstWing.id));
 });
+
+test("时间去向：项目与归档分离、同名任务聚合、项目下钻与星图气泡布局", () => {
+  const { computeProjectShare, computeTaskDistribution, computeBubbleLayout } = preview;
+  const baseStamp = new Date("2026-12-04T09:00:00").getTime();
+  const makeSess = (id, taskId, minutes) => ({
+    id,
+    taskId,
+    kind: "focus",
+    startedAt: baseStamp,
+    endedAt: baseStamp + minutes * 60000,
+    minutes,
+    completed: true,
+  });
+
+  const tasks = [
+    { id: "t-del-keep-not-needed" },
+    { id: "t-in-1", title: "30 minutes every day", projectId: null },
+    { id: "t-in-2", title: "30 minutes every day", projectId: null },
+    { id: "t-in-3", title: "30 minutes every day", projectId: null },
+    { id: "t-in-4", title: "30 minutes every day", projectId: null },
+    { id: "t-llm-1", title: "LLM Eval", projectId: "p-llm" },
+  ];
+  const projects = [{ id: "p-llm", name: "LLM", color: "sky" }];
+  const sessions = [
+    makeSess("s1", "t-missing", 200),
+    makeSess("s2", "t-in-1", 50),
+    makeSess("s3", "t-in-2", 30),
+    makeSess("s4", "t-in-3", 30),
+    makeSess("s5", "t-in-4", 30),
+    makeSess("s6", "t-llm-1", 25),
+  ];
+  const distRange = { from: "2026-12-04", to: "2026-12-04" };
+
+  // 1. 项目占比区分收件箱（inbox）与已删除任务（deleted），以及有色项目
+  const share = computeProjectShare(sessions, tasks, projects, distRange);
+  assert.equal(share.totalMinutes, 365);
+  assert.equal(share.items.length, 3);
+  assert.deepEqual(
+    share.items.map((item) => item.color),
+    ["deleted", "inbox", "sky"],
+  );
+  assert.equal(share.items[0].isDeleted, true);
+  assert.equal(share.items[1].isInbox, true);
+  assert.equal(share.items[2].name, "LLM");
+
+  // 2. 开启同名合并后，4 条重复收件箱任务聚合为 1 行并腾出空间给 LLM
+  const merged = computeTaskDistribution(sessions, tasks, projects, distRange, { mergeSameTitle: true, limit: 5 });
+  assert.equal(merged.items.length, 3);
+  assert.equal(merged.items[0].isDeleted, true);
+  assert.equal(merged.items[1].title, "30 minutes every day");
+  assert.equal(merged.items[1].minutes, 140);
+  assert.equal(merged.items[1].mergedCount, 4);
+  assert.equal(merged.items[2].projectName, "LLM");
+  assert.equal(merged.items[2].color, "sky");
+
+  // 3. 关闭同名合并后，按 taskId 展开并保留 limit 截断
+  const unmerged = computeTaskDistribution(sessions, tasks, projects, distRange, { mergeSameTitle: false, limit: 5 });
+  assert.equal(unmerged.items.length, 5);
+  assert.equal(unmerged.items.filter((i) => i.title === "30 minutes every day").length, 4);
+
+  // 4. 项目过滤下钻只返回目标项目任务
+  const filtered = computeTaskDistribution(sessions, tasks, projects, distRange, { projectKey: "p-llm" });
+  assert.equal(filtered.items.length, 1);
+  assert.equal(filtered.items[0].taskId, "t-llm-1");
+
+  // 5. 星图气泡布局：严格落在画布边界内且两两不重叠
+  const bubbles = computeBubbleLayout(merged.items, 540, 212);
+  assert.equal(bubbles.length, 3);
+  assert.ok(bubbles[0].r >= bubbles[2].r, "时长越大气泡半径越大");
+  for (let i = 0; i < bubbles.length; i += 1) {
+    const b = bubbles[i];
+    assert.ok(b.x - b.r >= 0 && b.x + b.r <= 540, "气泡水平不越界");
+    assert.ok(b.y - b.r >= 0 && b.y + b.r <= 212, "气泡垂直不越界");
+    for (let j = i + 1; j < bubbles.length; j += 1) {
+      const other = bubbles[j];
+      const dist = Math.hypot(other.x - b.x, other.y - b.y);
+      assert.ok(dist >= b.r + other.r - 0.5, "气泡间不重叠");
+    }
+  }
+});
