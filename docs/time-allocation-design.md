@@ -113,3 +113,18 @@
    * 运行 `npm run screenshot` 检查真实渲染截图（含中英文、亮暗主题）；
    * 更新 `docs/design.md`、`README.md`、`README.zh-CN.md`；
    * 按 `AGENTS.md` 递增 `package.json` minor 版本号（`0.6.1` -> `0.7.0`），commit 并 push 到 `main`。
+
+---
+
+## 5. v0.7.1 修订：星图文字收纳与配色
+
+**问题**：真实数据（8 个气泡、大量同名收件箱任务）下，星图标题按 `半径 × 0.25` 估算字数，长中文标题直接冲出气泡；同时收件箱与石板灰都偏灰蓝，整张图糊成一团。
+
+**修订**：
+
+- **排布**：`computeBubbleLayout` 改为确定性螺旋装箱——先按最大半径试排，排不下就整体缩小重试，保证气泡两两不重叠、不出画布、间距 9px；再整体居中。
+- **文字**：`layoutBubbleLabel` 按实际字宽估算（CJK 记全角、拉丁按字母/数字/标点分类）逐档试字号，标题最多两行、优先断在标点或空格处，超出才截断并补省略号；时长行单独放宽留白并逐档缩字号，保证「2 小时 30 分」不被截断。
+- **配色**：保留「颜色 = 项目」。收件箱从灰蓝 `#5b7396` 改为靛蓝 `#5468c4`；气泡填充改用独立 token `--todo-gal-fill-*`，亮暗主题分开取值，白字对比度 ≥ 4.5:1；气泡外圈用底色描边分隔，已归档气泡改为斜纹填充 + 虚线描边 + 降低透明度。
+- **交互**：hover / 下钻的高亮环画在气泡之上，选中态不再被底色描边盖住。
+
+设计稿：[constellation-refine.html](./design-mockups/constellation-refine.html) · [constellation-refine.png](./design-mockups/constellation-refine.png)

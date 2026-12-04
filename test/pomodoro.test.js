@@ -984,7 +984,14 @@ test("超大体量加固：万级番茄计算性能与书架虚拟滚动窗口�
 });
 
 test("时间去向：项目与归档分离、同名任务聚合、项目下钻与星图气泡布局", () => {
-  const { computeProjectShare, computeTaskDistribution, computeBubbleLayout } = preview;
+  const {
+    computeProjectShare,
+    computeTaskDistribution,
+    computeBubbleLayout,
+    layoutBubbleLabel,
+    bubbleTextWidth,
+    bubbleChordWidth,
+  } = preview;
   const baseStamp = new Date("2026-12-04T09:00:00").getTime();
   const makeSess = (id, taskId, minutes) => ({
     id,
@@ -1047,10 +1054,22 @@ test("时间去向：项目与归档分离、同名任务聚合、项目下钻�
   assert.equal(filtered.items.length, 1);
   assert.equal(filtered.items[0].taskId, "t-llm-1");
 
-  // 5. 星图气泡布局：严格落在画布边界内且两两不重叠
-  const bubbles = computeBubbleLayout(merged.items, 540, 212);
-  assert.equal(bubbles.length, 3);
-  assert.ok(bubbles[0].r >= bubbles[2].r, "时长越大气泡半径越大");
+  // 5. 星图气泡布局：8 个气泡（真实截图规模）也严格落在画布内且两两不重叠
+  const galaxyItems = [
+    { key: "a", title: "Neuro Nexus Weekly", minutes: 25, color: "sky" },
+    { key: "b", title: "多邻国和不背单词", minutes: 15, color: "inbox" },
+    { key: "c", title: "30 minutes every day", minutes: 30, color: "inbox" },
+    { key: "d", title: "多邻国和不背单词", minutes: 15, color: "inbox" },
+    { key: "e", title: "30 minutes every day", minutes: 30, color: "inbox" },
+    { key: "f", title: "多邻国和不背单词", minutes: 15, color: "inbox" },
+    { key: "g", title: "30 minutes every day", minutes: 30, color: "inbox" },
+    { key: "h", title: "已删除任务", minutes: 125, color: "deleted" },
+  ];
+  const bubbles = computeBubbleLayout(galaxyItems, 540, 212);
+  assert.equal(bubbles.length, galaxyItems.length);
+  for (let i = 1; i < bubbles.length; i += 1) {
+    assert.ok(bubbles[i - 1].minutes >= bubbles[i].minutes, "按分钟降序返回");
+  }
   for (let i = 0; i < bubbles.length; i += 1) {
     const b = bubbles[i];
     assert.ok(b.x - b.r >= 0 && b.x + b.r <= 540, "气泡水平不越界");
@@ -1061,4 +1080,33 @@ test("时间去向：项目与归档分离、同名任务聚合、项目下钻�
       assert.ok(dist >= b.r + other.r - 0.5, "气泡间不重叠");
     }
   }
+
+  // 6. 气泡内文字收纳：每行文字宽度不超过所在基线的弦长，且截断必须带省略号
+  for (const bubble of bubbles) {
+    const fullTitle = bubble.title;
+    const lines = layoutBubbleLabel(fullTitle, bubble.r, `${bubble.minutes} 分钟`);
+    assert.ok(lines.length >= 1, "至少有时长行");
+    for (const line of lines) {
+      assert.ok(line.text.length > 0, "气泡内不留空行");
+      assert.ok(
+        bubbleTextWidth(line.text, line.size) <=
+          bubbleChordWidth(bubble.r, line.y, line.kind === "dur" ? 0.84 : 0.7) + 0.5,
+        `“${line.text}” 溢出半径 ${bubble.r.toFixed(1)} 的气泡`,
+      );
+    }
+    const titleLines = lines.filter((line) => line.kind === "title").map((line) => line.text);
+    if (titleLines.length) {
+      const joined = titleLines.join("").replace(/\s+/g, "");
+      const last = titleLines[titleLines.length - 1];
+      assert.ok(
+        joined === fullTitle.replace(/\s+/g, "") || last.endsWith("…"),
+        "标题要么完整展示，要么截断带省略号",
+      );
+    }
+  }
+
+  // 7. 极小气泡只显示时长，不硬塞标题
+  const tinyLabel = layoutBubbleLabel("很长的标题", 20, "1 分钟");
+  assert.equal(tinyLabel[0].kind, "dur");
+  assert.equal(tinyLabel[0].text, "1 分钟");
 });

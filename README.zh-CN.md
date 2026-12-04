@@ -58,6 +58,8 @@ DeepSeek Harness 待办清单与番茄钟插件。深度融合 **Todoist** 经�
 
 ![统计 30 天范围](./preview/screenshots/pomodoro-stats-30d.png)
 
+![时间去向星图：气泡面积按时长缩放，标题与时长收在气泡内](./preview/screenshots/pomodoro-galaxy.png)
+
 ![选中单日](./preview/screenshots/pomodoro-stats-day.png)
 
 ### 完成音效与提醒

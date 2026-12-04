@@ -56,6 +56,8 @@ The Pomodoro workspace pairs the countdown ring with five focus analytics module
 
 ![Bichon Grand Library Hall Map & Floor Elevator (English)](./preview/screenshots/pomodoro-library-macro-en.png)
 
+![Time Allocation Constellation: bubble area scales with focus time, labels stay inside the bubbles (English)](./preview/screenshots/pomodoro-galaxy-en.png)
+
 ### Completion sound and alerts
 In Plugin settings, Completion covers checking off a task, End alert covers the Pomodoro ending, and Ticking covers the focus countdown only. Each switch has its own Test button and all three default to on.
 
