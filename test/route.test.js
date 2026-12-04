@@ -328,6 +328,23 @@ test("createHandler fails closed when isAllowed is omitted", async () => {
   assert.equal(JSON.parse(res.state.body).error, "forbidden");
 });
 
+test("desktop pairing routes leave the local task file unchanged", async () => {
+  const syncClient = {
+    status: { paired: false, deviceId: null, accountId: null, pairing: false },
+    startPairing: async () => ({ userCode: "482913", expiresIn: 600, interval: 5 }),
+    pollPairing: async () => ({ status: "pending" }),
+    unpair() {},
+  };
+  const pairedHandler = createHandler({ dataDir, isAllowed: () => true, logger: { warn() {} }, syncClient });
+  const localBefore = await call("GET", `${PREFIX}/state`);
+  const res = response();
+  await pairedHandler(request("POST", `${PREFIX}/sync/pair/start`, { deviceName: "MacBook" }), res);
+  assert.equal(res.state.status, 200);
+  assert.equal(JSON.parse(res.state.body).userCode, "482913");
+  const localAfter = await call("GET", `${PREFIX}/state`);
+  assert.deepEqual(localAfter.body.state, localBefore.body.state);
+});
+
 test("apply fails closed when connection.requestRejection is unavailable", async () => {
   let registeredHandler;
   const ctx = {
