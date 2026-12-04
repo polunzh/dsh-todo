@@ -74,9 +74,9 @@ export async function loginWithApple(db, { identityToken, nonce, deviceName, aud
 
 export async function authenticate(db, accessToken, now = Date.now()) {
   if (typeof accessToken !== "string" || !/^[a-f0-9]{64}$/.test(accessToken)) return null;
-  const row = await db.prepare("SELECT account_id, id FROM devices WHERE access_hash = ? AND access_expires_at > ? AND revoked_at IS NULL")
+  const row = await db.prepare("SELECT account_id, id, kind FROM devices WHERE access_hash = ? AND access_expires_at > ? AND revoked_at IS NULL")
     .bind(await hash(accessToken), now).first();
-  return row ? { accountId: row.account_id, deviceId: row.id } : null;
+  return row ? { accountId: row.account_id, deviceId: row.id, kind: row.kind } : null;
 }
 
 export async function rotateRefresh(db, refreshToken, now = Date.now()) {
@@ -109,4 +109,57 @@ export async function rotateRefresh(db, refreshToken, now = Date.now()) {
 export async function revokeDevice(db, accountId, deviceId, now = Date.now()) {
   return db.prepare("UPDATE devices SET revoked_at = ?, access_hash = NULL WHERE account_id = ? AND id = ? AND revoked_at IS NULL")
     .bind(now, accountId, deviceId).run();
+}
+
+export async function createPairing(db, deviceName, now = Date.now()) {
+  if (typeof deviceName !== "string" || !deviceName.trim() || deviceName.length > 80) throw new Error("invalid-device-name");
+  await db.prepare("DELETE FROM pairing_requests WHERE expires_at <= ?").bind(now).run();
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const deviceCode = randomToken();
+    const random = crypto.getRandomValues(new Uint32Array(1))[0];
+    const userCode = String(random % 1_000_000).padStart(6, "0");
+    try {
+      await db.prepare("INSERT INTO pairing_requests (device_hash, device_id, user_code, device_name, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(await hash(deviceCode), crypto.randomUUID(), userCode, deviceName.trim(), now, now + NONCE_LIFETIME).run();
+      return { deviceCode, userCode, expiresIn: NONCE_LIFETIME / 1000, interval: 5 };
+    } catch (error) {
+      if (attempt === 7) throw error;
+    }
+  }
+}
+
+export async function approvePairing(db, accountId, userCode, now = Date.now()) {
+  const rate = await db.prepare("SELECT window_started, attempts FROM pairing_attempts WHERE account_id = ?").bind(accountId).first();
+  if (rate && rate.window_started + NONCE_LIFETIME > now && rate.attempts >= 5) throw new Error("pairing-locked");
+  if (typeof userCode !== "string" || !/^\d{6}$/.test(userCode)) throw new Error("invalid-user-code");
+  const pairing = await db.prepare("SELECT expires_at, approved_at FROM pairing_requests WHERE user_code = ?").bind(userCode).first();
+  if (!pairing || pairing.expires_at <= now || pairing.approved_at !== null) {
+    await db.prepare("INSERT INTO pairing_attempts (account_id, window_started, attempts) VALUES (?, ?, 1) ON CONFLICT(account_id) DO UPDATE SET window_started = CASE WHEN window_started + ? <= ? THEN ? ELSE window_started END, attempts = CASE WHEN window_started + ? <= ? THEN 1 ELSE attempts + 1 END")
+      .bind(accountId, now, NONCE_LIFETIME, now, now, NONCE_LIFETIME, now).run();
+    throw new Error(pairing && pairing.expires_at <= now ? "pairing-expired" : "invalid-user-code");
+  }
+  const result = await db.prepare("UPDATE pairing_requests SET account_id = ?, approved_at = ? WHERE user_code = ? AND approved_at IS NULL AND expires_at > ?")
+    .bind(accountId, now, userCode, now).run();
+  if (result.meta.changes !== 1) throw new Error("invalid-user-code");
+  return { approved: true };
+}
+
+export async function redeemPairing(db, deviceCode, now = Date.now()) {
+  if (typeof deviceCode !== "string" || !/^[a-f0-9]{64}$/.test(deviceCode)) throw new Error("invalid-device-code");
+  const deviceHash = await hash(deviceCode);
+  const pairing = await db.prepare("SELECT account_id, device_id, device_name, expires_at, approved_at, consumed_at FROM pairing_requests WHERE device_hash = ?")
+    .bind(deviceHash).first();
+  if (!pairing || pairing.expires_at <= now) throw new Error("pairing-expired");
+  if (pairing.consumed_at !== null) throw new Error("pairing-already-used");
+  if (pairing.approved_at === null) throw new Error("pairing-pending");
+  const accessToken = randomToken();
+  const refreshToken = randomToken();
+  const result = await db.batch([
+    db.prepare("INSERT INTO devices (account_id, id, name, refresh_hash, expires_at, access_hash, access_expires_at, created_at, last_seen_at, kind) SELECT account_id, device_id, device_name, ?, ?, ?, ?, ?, ?, 'desktop' FROM pairing_requests WHERE device_hash = ? AND approved_at IS NOT NULL AND consumed_at IS NULL AND expires_at > ?")
+      .bind(await hash(refreshToken), now + REFRESH_LIFETIME, await hash(accessToken), now + ACCESS_LIFETIME, now, now, deviceHash, now),
+    db.prepare("UPDATE pairing_requests SET consumed_at = ? WHERE device_hash = ? AND consumed_at IS NULL")
+      .bind(now, deviceHash),
+  ]);
+  if (result[0].meta.changes !== 1) throw new Error("pairing-already-used");
+  return { accountId: pairing.account_id, deviceId: pairing.device_id, accessToken, refreshToken, expiresIn: ACCESS_LIFETIME / 1000 };
 }

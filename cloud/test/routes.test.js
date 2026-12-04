@@ -9,7 +9,7 @@ test("sync routes require a device token and bind operations to that device", as
   const platform = await getPlatformProxy({ configPath: "./wrangler.jsonc", persist: false, remoteBindings: false });
   try {
     const db = platform.env.DB;
-    for (const name of ["0001_initial.sql", "0002_auth.sql"]) {
+    for (const name of ["0001_initial.sql", "0002_auth.sql", "0003_pairing.sql"]) {
       const sql = await readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8");
       for (const statement of sql.split(";").map((part) => part.trim()).filter(Boolean)) await db.prepare(statement).run();
     }
@@ -29,6 +29,15 @@ test("sync routes require a device token and bind operations to that device", as
     assert.equal(response.status, 200);
     assert.equal((await response.json()).results[0].status, "applied");
     assert.equal((await (await call("/v1/snapshot", { headers })).json()).state.tasks.length, 1);
+    const desktopRequest = await call("/v1/auth/device", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deviceName: "MacBook" }) });
+    assert.equal(desktopRequest.status, 200);
+    const pairing = await desktopRequest.json();
+    assert.equal((await call("/v1/auth/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deviceCode: pairing.deviceCode }) })).status, 428);
+    assert.equal((await call("/v1/auth/device/approve", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ userCode: pairing.userCode }) })).status, 200);
+    const paired = await (await call("/v1/auth/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deviceCode: pairing.deviceCode }) })).json();
+    assert.equal(typeof paired.accessToken, "string");
+    const second = await call("/v1/auth/device/approve", { method: "POST", headers: { Authorization: `Bearer ${paired.accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ userCode: pairing.userCode }) });
+    assert.equal(second.status, 403);
   } finally {
     await platform.dispose();
   }

@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getPlatformProxy } from "wrangler";
-import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice } from "../src/auth.js";
+import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, approvePairing, redeemPairing } from "../src/auth.js";
 
 async function database() {
   const platform = await getPlatformProxy({ configPath: "./wrangler.jsonc", persist: false, remoteBindings: false });
-  for (const name of ["0001_initial.sql", "0002_auth.sql"]) {
+  for (const name of ["0001_initial.sql", "0002_auth.sql", "0003_pairing.sql"]) {
     const migration = await readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8");
     for (const sql of migration.split(";").map((part) => part.trim()).filter(Boolean)) await platform.env.DB.prepare(sql).run();
   }
@@ -37,4 +37,24 @@ test("Apple login consumes nonce and issues revocable account-scoped tokens", as
   } finally {
     await platform.dispose();
   }
+});
+
+test("desktop pairing needs phone approval and can be redeemed once", async () => {
+  const platform = await database();
+  try {
+    const db = platform.env.DB;
+    const now = Date.UTC(2026, 11, 4);
+    const nonce = await createNonce(db, now);
+    const phone = await loginWithApple(db, { identityToken: "signed", nonce, deviceName: "iPhone", now, verify: async () => ({ sub: "owner", nonce }) });
+    const pair = await createPairing(db, "MacBook", now);
+    await assert.rejects(redeemPairing(db, pair.deviceCode, now), /pending/);
+    await assert.rejects(approvePairing(db, phone.accountId, "000000", now), /invalid-user-code/);
+    await approvePairing(db, phone.accountId, pair.userCode, now);
+    const desktop = await redeemPairing(db, pair.deviceCode, now + 1000);
+    assert.equal(desktop.accountId, phone.accountId);
+    assert.equal((await authenticate(db, desktop.accessToken, now + 1000)).deviceId, desktop.deviceId);
+    await assert.rejects(redeemPairing(db, pair.deviceCode, now + 2000), /already-used/);
+    const expired = await createPairing(db, "Old Mac", now);
+    await assert.rejects(approvePairing(db, phone.accountId, expired.userCode, now + 601_000), /expired/);
+  } finally { await platform.dispose(); }
 });

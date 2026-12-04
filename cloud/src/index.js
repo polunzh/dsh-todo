@@ -1,4 +1,4 @@
-import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice } from "./auth.js";
+import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, approvePairing, redeemPairing } from "./auth.js";
 import { loadAccount, commitOperation, listChanges } from "./db.js";
 
 const json = (value, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
@@ -13,8 +13,10 @@ async function bodyOf(request) {
 function failure(error) {
   const code = error?.code ?? error?.message ?? "internal-error";
   if (["not-found", "account-not-found"].includes(code)) return json({ error: code }, 404);
+  if (code === "pairing-pending") return json({ error: code }, 428);
+  if (code === "pairing-locked") return json({ error: code }, 429);
   if (["deleted", "sync-write-contention", "refresh-token-reused"].includes(code)) return json({ error: code }, 409);
-  if (["invalid-body", "invalid-content-type", "body-too-large", "invalid-json", "invalid-device-name", "invalid-nonce", "invalid-apple-token", "invalid-refresh-token", "expired-refresh-token", "op-id-reused"].includes(code)) return json({ error: code }, 400);
+  if (["invalid-body", "invalid-content-type", "body-too-large", "invalid-json", "invalid-device-name", "invalid-nonce", "invalid-apple-token", "invalid-refresh-token", "expired-refresh-token", "op-id-reused", "invalid-device-code", "invalid-user-code", "pairing-expired", "pairing-already-used"].includes(code)) return json({ error: code }, 400);
   return json({ error: "internal-error" }, 500);
 }
 
@@ -31,11 +33,17 @@ export function createHandler({ now = Date.now } = {}) {
         return json(await loginWithApple(env.DB, { ...await bodyOf(request), audience: env.APPLE_APP_ID, now: time }));
       }
       if (request.method === "POST" && path === "/v1/auth/refresh") return json(await rotateRefresh(env.DB, (await bodyOf(request)).refreshToken, time));
+      if (request.method === "POST" && path === "/v1/auth/device") return json(await createPairing(env.DB, (await bodyOf(request)).deviceName, time));
+      if (request.method === "POST" && path === "/v1/auth/token") return json(await redeemPairing(env.DB, (await bodyOf(request)).deviceCode, time));
 
       const token = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get("Authorization") ?? "")?.[1];
       const identity = token && await authenticate(env.DB, token, time);
       if (!identity) return json({ error: "unauthorized" }, 401);
       const { accountId, deviceId } = identity;
+      if (request.method === "POST" && path === "/v1/auth/device/approve") {
+        if (identity.kind !== "phone") return json({ error: "phone-required" }, 403);
+        return json(await approvePairing(env.DB, accountId, (await bodyOf(request)).userCode, time));
+      }
       if (request.method === "GET" && path === "/v1/snapshot") {
         const account = await loadAccount(env.DB, accountId);
         return account ? json({ revision: account.revision, state: account.state, timer: account.timer, serverNow: time }) : json({ error: "account-not-found" }, 404);
