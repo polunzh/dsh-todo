@@ -135,16 +135,26 @@ export async function createPairing(db, deviceName, now = Date.now()) {
   }
 }
 
-export async function approvePairing(db, accountId, userCode, now = Date.now()) {
+async function pendingPairing(db, accountId, userCode, now) {
   const rate = await db.prepare("SELECT window_started, attempts FROM pairing_attempts WHERE account_id = ?").bind(accountId).first();
   if (rate && rate.window_started + NONCE_LIFETIME > now && rate.attempts >= 5) throw new Error("pairing-locked");
   if (typeof userCode !== "string" || !/^\d{6}$/.test(userCode)) throw new Error("invalid-user-code");
-  const pairing = await db.prepare("SELECT expires_at, approved_at FROM pairing_requests WHERE user_code = ?").bind(userCode).first();
+  const pairing = await db.prepare("SELECT device_name, expires_at, approved_at FROM pairing_requests WHERE user_code = ?").bind(userCode).first();
   if (!pairing || pairing.expires_at <= now || pairing.approved_at !== null) {
     await db.prepare("INSERT INTO pairing_attempts (account_id, window_started, attempts) VALUES (?, ?, 1) ON CONFLICT(account_id) DO UPDATE SET window_started = CASE WHEN window_started + ? <= ? THEN ? ELSE window_started END, attempts = CASE WHEN window_started + ? <= ? THEN 1 ELSE attempts + 1 END")
       .bind(accountId, now, NONCE_LIFETIME, now, now, NONCE_LIFETIME, now).run();
     throw new Error(pairing && pairing.expires_at <= now ? "pairing-expired" : "invalid-user-code");
   }
+  return pairing;
+}
+
+export async function lookupPairing(db, accountId, userCode, now = Date.now()) {
+  const pairing = await pendingPairing(db, accountId, userCode, now);
+  return { deviceName: pairing.device_name, expiresIn: Math.ceil((pairing.expires_at - now) / 1000) };
+}
+
+export async function approvePairing(db, accountId, userCode, now = Date.now()) {
+  await pendingPairing(db, accountId, userCode, now);
   const result = await db.prepare("UPDATE pairing_requests SET account_id = ?, approved_at = ? WHERE user_code = ? AND approved_at IS NULL AND expires_at > ?")
     .bind(accountId, now, userCode, now).run();
   if (result.meta.changes !== 1) throw new Error("invalid-user-code");

@@ -34,6 +34,8 @@ test("sync routes require a device token and bind operations to that device", as
     assert.equal(desktopRequest.status, 200);
     const pairing = await desktopRequest.json();
     assert.equal((await call("/v1/auth/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deviceCode: pairing.deviceCode }) })).status, 428);
+    const lookup = await call("/v1/auth/device/lookup", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ userCode: pairing.userCode }) });
+    assert.equal((await lookup.json()).deviceName, "MacBook");
     assert.equal((await call("/v1/auth/device/approve", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ userCode: pairing.userCode }) })).status, 200);
     const paired = await (await call("/v1/auth/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deviceCode: pairing.deviceCode }) })).json();
     assert.equal(typeof paired.accessToken, "string");

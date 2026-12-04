@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getPlatformProxy } from "wrangler";
-import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, approvePairing, redeemPairing } from "../src/auth.js";
+import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, lookupPairing, approvePairing, redeemPairing } from "../src/auth.js";
 
 async function database() {
   const platform = await getPlatformProxy({ configPath: "./wrangler.jsonc", persist: false, remoteBindings: false });
@@ -49,6 +49,7 @@ test("desktop pairing needs phone approval and can be redeemed once", async () =
     const phone = await loginWithApple(db, { identityToken: "signed", nonce, deviceName: "iPhone", now, verify: async () => ({ sub: "owner", nonce }) });
     const pair = await createPairing(db, "MacBook", now);
     await assert.rejects(redeemPairing(db, pair.deviceCode, now), /pending/);
+    assert.equal((await lookupPairing(db, phone.accountId, pair.userCode, now)).deviceName, "MacBook");
     await assert.rejects(approvePairing(db, phone.accountId, "000000", now), /invalid-user-code/);
     await approvePairing(db, phone.accountId, pair.userCode, now);
     const desktop = await redeemPairing(db, pair.deviceCode, now + 1000);

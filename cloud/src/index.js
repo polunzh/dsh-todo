@@ -1,4 +1,4 @@
-import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, approvePairing, redeemPairing } from "./auth.js";
+import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, lookupPairing, approvePairing, redeemPairing } from "./auth.js";
 import { loadAccount, commitOperation, listChanges } from "./db.js";
 import { allowRequest } from "./rate-limit.js";
 
@@ -59,6 +59,10 @@ export function createHandler({ now = Date.now } = {}) {
       const identity = token && await authenticate(env.DB, token, time);
       if (!identity) return json({ error: "unauthorized" }, 401);
       const { accountId, deviceId } = identity;
+      if (request.method === "POST" && path === "/v1/auth/device/lookup") {
+        if (identity.kind !== "phone") return json({ error: "phone-required" }, 403);
+        return json(await lookupPairing(env.DB, accountId, (await bodyOf(request)).userCode, time));
+      }
       if (request.method === "POST" && path === "/v1/auth/device/approve") {
         if (identity.kind !== "phone") return json({ error: "phone-required" }, 403);
         return json(await approvePairing(env.DB, accountId, (await bodyOf(request)).userCode, time));
