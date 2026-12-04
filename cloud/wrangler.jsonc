@@ -2,5 +2,13 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "dsh-todo-cloud",
   "main": "src/index.js",
-  "compatibility_date": "2026-12-04"
+  "compatibility_date": "2026-12-04",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dsh-todo-cloud",
+      "database_id": "c63accba-0a82-4b61-8a9a-d98729fd0dff",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
