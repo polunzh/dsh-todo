@@ -14,15 +14,15 @@ struct Credentials: Codable, Sendable {
     let expiresIn: Int
 }
 
-struct CloudTask: Decodable, Identifiable, Sendable {
-    struct Due: Decodable, Sendable {
+struct CloudTask: Codable, Identifiable, Sendable {
+    struct Due: Codable, Sendable {
         let date: String
         let time: String?
     }
 
     let id: String
     let title: String
-    let done: Bool
+    var done: Bool
     let due: Due?
 }
 
@@ -33,6 +33,31 @@ struct CloudSnapshot: Decodable, Sendable {
 
     let revision: Int
     let state: State
+}
+
+struct PendingOperation: Codable, Identifiable, Sendable {
+    struct Payload: Codable, Sendable {
+        let title: String?
+        let due: CloudTask.Due?
+    }
+
+    let opId: String
+    let deviceId: String
+    let baseRevision: Int
+    let kind: String
+    let entityId: String
+    let payload: Payload
+
+    var id: String { opId }
+}
+
+struct OperationReply: Decodable, Sendable {
+    struct Result: Decodable, Sendable {
+        let opId: String
+        let status: String
+    }
+
+    let results: [Result]
 }
 
 struct CloudAPI {
@@ -60,6 +85,12 @@ struct CloudAPI {
 
     func snapshot(accessToken: String) async throws -> CloudSnapshot {
         try await call("/v1/snapshot", bearer: accessToken)
+    }
+
+    func submit(_ operation: PendingOperation, accessToken: String) async throws -> OperationReply {
+        struct Body: Encodable { let operations: [PendingOperation] }
+        return try await call("/v1/operations", method: "POST", bearer: accessToken,
+                              body: JSONEncoder().encode(Body(operations: [operation])))
     }
 
     private func call<T: Decodable>(

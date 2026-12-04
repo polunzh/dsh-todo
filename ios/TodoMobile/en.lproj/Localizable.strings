@@ -22,3 +22,11 @@
 "同步失败，稍后再试" = "Sync failed. Try again later.";
 "重试" = "Try again";
 "选择任务，开始专注" = "Choose a task to start focusing.";
+"等待同步" = "Waiting to sync";
+"保存失败，请重试" = "Couldn't save. Try again.";
+"需要处理同步冲突" = "Resolve a sync conflict";
+"添加任务" = "Add task";
+"任务名称" = "Task name";
+"取消" = "Cancel";
+"添加" = "Add";
+"完成任务" = "Complete task";

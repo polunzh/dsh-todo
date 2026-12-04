@@ -28,4 +28,17 @@ targets:
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: ""
+        DEVELOPMENT_TEAM: 7P67HW438Q
+  TodoMobileTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - TodoMobileTests
+    info:
+      path: TodoMobileTests/Info.plist
+      properties: {}
+    dependencies:
+      - target: TodoMobile
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"

@@ -27,12 +27,12 @@ private struct RootView: View {
     private var mainTabs: some View {
         TabView {
             NavigationStack {
-                TodayView(tasks: session.tasks, message: session.message)
+                TodayView(session: session)
             }
             .tabItem { Label("今天", systemImage: "checkmark.circle") }
 
             NavigationStack {
-                UpcomingView(tasks: session.tasks)
+                UpcomingView(session: session)
             }
             .tabItem { Label("即将到来", systemImage: "calendar") }
 
@@ -102,43 +102,48 @@ private struct SignInView: View {
 }
 
 private struct TodayView: View {
-    let tasks: [CloudTask]
-    let message: String?
+    let session: AppSession
+    @State private var isAdding = false
 
     var body: some View {
         let today = Date.now.formatted(.iso8601.year().month().day().dateSeparator(.dash))
-        let visible = tasks.filter { !$0.done && ($0.due?.date ?? "9999") <= today }
+        let visible = session.tasks.filter { !$0.done && ($0.due?.date ?? "9999") <= today }
         Group {
             if visible.isEmpty {
                 ContentUnavailableView("今天没有待办", systemImage: "checkmark.circle")
             } else {
-                List(visible) { item in TaskRow(task: item) }
+                List(visible) { item in TaskRow(task: item, onComplete: { session.completeTask(id: item.id) }) }
             }
         }
         .navigationTitle("今天")
-        .toolbar {
-            if let message {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Image(systemName: "wifi.exclamationmark")
-                        .accessibilityLabel(message)
-                }
+        .safeAreaInset(edge: .bottom) {
+            Button { isAdding = true } label: {
+                Label("添加任务", systemImage: "plus")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
             }
+            .buttonStyle(.borderedProminent)
+            .padding(.horizontal)
+            .padding(.bottom, 8)
         }
+        .sheet(isPresented: $isAdding) { QuickAddView(session: session, dueDate: today) }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { SyncStatusView(session: session) } }
     }
 }
 
 private struct UpcomingView: View {
-    let tasks: [CloudTask]
+    let session: AppSession
 
     var body: some View {
         let today = Date.now.formatted(.iso8601.year().month().day().dateSeparator(.dash))
-        let visible = tasks.filter { !$0.done && ($0.due?.date ?? "") > today }
+        let visible = session.tasks.filter { !$0.done && ($0.due?.date ?? "") > today }
             .sorted { ($0.due?.date ?? "") < ($1.due?.date ?? "") }
         Group {
             if visible.isEmpty {
                 ContentUnavailableView("没有即将到来的任务", systemImage: "calendar")
             } else {
-                List(visible) { item in TaskRow(task: item) }
+                List(visible) { item in TaskRow(task: item, onComplete: { session.completeTask(id: item.id) }) }
             }
         }
         .navigationTitle("即将到来")
@@ -147,12 +152,16 @@ private struct UpcomingView: View {
 
 private struct TaskRow: View {
     let task: CloudTask
+    let onComplete: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "circle")
-                .foregroundStyle(Color(red: 0.04, green: 0.50, blue: 0.37))
-                .accessibilityHidden(true)
+            Button(action: onComplete) {
+                Image(systemName: "circle")
+                    .foregroundStyle(Color(red: 0.04, green: 0.50, blue: 0.37))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("完成任务")
             VStack(alignment: .leading, spacing: 4) {
                 Text(task.title)
                 if let due = task.due {
@@ -166,6 +175,46 @@ private struct TaskRow: View {
     }
 }
 
+private struct QuickAddView: View {
+    @Environment(\.dismiss) private var dismiss
+    let session: AppSession
+    let dueDate: String?
+    @State private var title = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("任务名称", text: $title)
+                    .submitLabel(.done)
+                    .onSubmit(add)
+            }
+            .navigationTitle("添加任务")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("添加") { add() }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func add() {
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        session.addTask(title: title, dueDate: dueDate)
+        dismiss()
+    }
+}
+
+private struct SyncStatusView: View {
+    let session: AppSession
+
+    var body: some View {
+        if let message = session.message {
+            Image(systemName: session.pendingCount > 0 ? "arrow.triangle.2.circlepath" : "wifi.exclamationmark")
+                .accessibilityLabel(message)
+        }
+    }
+}
+
 private struct FocusView: View {
     var body: some View {
         ContentUnavailableView("专注", systemImage: "timer", description: Text("选择任务，开始专注"))
@@ -175,14 +224,21 @@ private struct FocusView: View {
 
 private struct MoreView: View {
     let session: AppSession
+    @State private var isAdding = false
 
     var body: some View {
         List {
             Section("待办") {
-                Label("收件箱", systemImage: "tray")
-                Label("项目", systemImage: "folder")
-                Label("月历", systemImage: "calendar")
-                Label("已完成", systemImage: "checkmark.seal")
+                NavigationLink {
+                    List(session.tasks.filter { !$0.done && $0.due == nil }) { item in
+                        TaskRow(task: item, onComplete: { session.completeTask(id: item.id) })
+                    }
+                    .navigationTitle("收件箱")
+                    .toolbar { Button("添加任务", systemImage: "plus") { isAdding = true } }
+                    .sheet(isPresented: $isAdding) { QuickAddView(session: session, dueDate: nil) }
+                } label: {
+                    Label("收件箱", systemImage: "tray")
+                }
             }
             Section("账号") {
                 Label("设备", systemImage: "iphone.gen3")
