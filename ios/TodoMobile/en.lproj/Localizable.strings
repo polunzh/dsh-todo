@@ -15,6 +15,12 @@
 "设备" = "Devices";
 "检查同步" = "Sync now";
 "退出登录" = "Sign out";
+"删除账号" = "Delete account";
+"删除账号和所有数据？" = "Delete your account and all data?";
+"永久删除" = "Delete permanently";
+"此操作会删除云端任务、专注记录和所有设备的同步权限，无法撤销。" = "This deletes cloud tasks, focus sessions, and sync access for every device. It cannot be undone.";
+"有待同步改动，稍后再退出" = "There are changes waiting to sync. Sign out after they finish.";
+"删除失败，请重试" = "Couldn't delete the account. Try again.";
 "今天没有待办" = "Nothing due today";
 "没有即将到来的任务" = "Nothing upcoming";
 "连接失败，请重试" = "Connection failed. Try again.";

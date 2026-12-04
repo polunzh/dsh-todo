@@ -131,6 +131,13 @@ struct CloudAPI {
         let _: Reply = try await call("/v1/devices/\(id)", method: "DELETE", bearer: accessToken)
     }
 
+    func deleteAccount(accessToken: String) async throws {
+        struct Body: Encodable { let confirm: String }
+        struct Reply: Decodable { let deleted: Bool }
+        let _: Reply = try await call("/v1/account", method: "DELETE", bearer: accessToken,
+                                      body: JSONEncoder().encode(Body(confirm: "DELETE")))
+    }
+
     private func call<T: Decodable>(
         _ path: String,
         method: String = "GET",

@@ -231,14 +231,40 @@ final class AppSession {
             } catch CloudError.unauthorized {
                 try await api.revokeDevice(id, accessToken: (try await refreshedCredentials()).accessToken)
             }
-            if id == current.deviceId { signOut() }
+            if id == current.deviceId { clearLocalSession() }
             else { await loadDevices() }
         } catch {
             message = String(localized: "撤销失败，请重试")
         }
     }
 
-    func signOut() {
+    func signOut() async {
+        guard pendingCount == 0 else {
+            message = String(localized: "有待同步改动，稍后再退出")
+            return
+        }
+        guard let deviceId = credentials?.deviceId else { return }
+        await revokeDevice(deviceId)
+    }
+
+    func deleteAccount() async {
+        do {
+            let current = try await validCredentials()
+            do {
+                try await api.deleteAccount(accessToken: current.accessToken)
+            } catch CloudError.unauthorized {
+                try await api.deleteAccount(accessToken: (try await refreshedCredentials()).accessToken)
+            }
+            clearLocalSession()
+        } catch {
+            message = String(localized: "删除失败，请重试")
+        }
+    }
+
+    private func clearLocalSession() {
+        if let accountId = credentials?.accountId, let url = try? LocalCache.url(for: accountId) {
+            try? FileManager.default.removeItem(at: url)
+        }
         KeychainStore.remove()
         credentials = nil
         cache = LocalCache()

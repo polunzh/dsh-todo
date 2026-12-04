@@ -45,6 +45,9 @@ test("sync routes require a device token and bind operations to that device", as
       assert.equal((await call("/v1/auth/device", { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.1" }, body: JSON.stringify({ deviceName: "MacBook" }) })).status, 200);
     }
     assert.equal((await call("/v1/auth/device", { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.1" }, body: JSON.stringify({ deviceName: "MacBook" }) })).status, 429);
+    const deleteResponse = await call("/v1/account", { method: "DELETE", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "DELETE" }) });
+    assert.equal(deleteResponse.status, 200);
+    assert.equal((await call("/v1/snapshot", { headers })).status, 401);
   } finally {
     await platform.dispose();
   }

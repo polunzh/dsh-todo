@@ -225,6 +225,7 @@ private struct FocusView: View {
 private struct MoreView: View {
     let session: AppSession
     @State private var isAdding = false
+    @State private var isConfirmingAccountDeletion = false
 
     var body: some View {
         List {
@@ -247,9 +248,15 @@ private struct MoreView: View {
                     Label("设备", systemImage: "iphone.gen3")
                 }
                 Button("检查同步") { Task { await session.loadSnapshot() } }
-                Button("退出登录", role: .destructive) { session.signOut() }
+                Button("退出登录", role: .destructive) { Task { await session.signOut() } }
+                Button("删除账号", role: .destructive) { isConfirmingAccountDeletion = true }
             }
         }
         .navigationTitle("更多")
+        .confirmationDialog("删除账号和所有数据？", isPresented: $isConfirmingAccountDeletion) {
+            Button("永久删除", role: .destructive) { Task { await session.deleteAccount() } }
+        } message: {
+            Text("此操作会删除云端任务、专注记录和所有设备的同步权限，无法撤销。")
+        }
     }
 }
