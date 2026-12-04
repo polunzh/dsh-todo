@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CloudSyncClient } from "../lib/sync/cloud-client.js";
 import { MacKeychainCredentialStore } from "../lib/sync/keychain.js";
+import { ensureStateBackup } from "../lib/sync/backup.js";
+import { mkdtempSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 test("desktop pairing waits for phone approval and stores credentials", async () => {
   let saved = null;
@@ -9,6 +13,7 @@ test("desktop pairing waits for phone approval and stores credentials", async ()
   const calls = [];
   const client = new CloudSyncClient({
     baseUrl: "https://example.test",
+    ensureBackup: () => null,
     credentialStore: { get: () => saved, set: (value) => { saved = value; }, clear: () => { saved = null; } },
     fetchImpl: async (url, options) => {
       calls.push([url, options]);
@@ -43,4 +48,34 @@ test("Keychain adapter passes credentials through stdin instead of command argum
   assert.equal(calls[0].args.includes("secret"), false);
   assert.equal(calls[0].options.input.includes("secret"), true);
   assert.equal(store.get().accessToken, "secret");
+});
+
+test("pairing preserves an exact private copy of the existing state before requesting a code", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "todo-backup-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const source = '{"version":2,"tasks":[{"title":"原始任务"}]}\n';
+  writeFileSync(join(dir, "state.json"), source);
+  const backup = ensureStateBackup({ dataDir: dir });
+  assert.equal(readFileSync(backup.path, "utf8"), source);
+  assert.equal(statSync(backup.path).mode & 0o777, 0o600);
+  assert.equal(ensureStateBackup({ dataDir: dir }).path, backup.path);
+  assert.equal(readdirSync(join(dir, "backups")).length, 1);
+
+  let requested = false;
+  const client = new CloudSyncClient({
+    ensureBackup: () => { assert.equal(readFileSync(backup.path, "utf8"), source); },
+    fetchImpl: async () => { requested = true; return Response.json({ deviceCode: "secret", userCode: "482913", expiresIn: 600 }); },
+  });
+  await client.startPairing("MacBook");
+  assert.equal(requested, true);
+});
+
+test("pairing stops when the local backup fails", async () => {
+  let requested = false;
+  const client = new CloudSyncClient({
+    ensureBackup: () => { throw new Error("backup failed"); },
+    fetchImpl: async () => { requested = true; return Response.json({}); },
+  });
+  await assert.rejects(client.startPairing("MacBook"), /backup failed/);
+  assert.equal(requested, false);
 });

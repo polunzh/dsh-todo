@@ -8,6 +8,8 @@ A full-featured to-do list and Pomodoro timer plugin for DeepSeek Harness. Combi
 
 Runs entirely local: tasks, projects, settings, and Pomodoro sessions are saved to `$DSH_HOME/storages/todo/state.json` via atomic file writes. DeepSeek Harness agents can read and write the exact same task database via the built-in `todo` tool.
 
+Starting phone pairing creates a private, byte-for-byte backup of the current `state.json` in the local `backups` folder before requesting a pairing code. Cloud import still requires a separate confirmation.
+
 ## Interface
 
 Studio Vivid green is the default brand accent. Five persistent themes—Studio Vivid, Deep Teal Professional, Warm Orange Energy, Navy Blue Composure, and Rose Warm Gray—share the same semantic priority colors, 4/8 spacing rhythm, radii, elevation, light/dark parity, and persistent right-side context rail.
