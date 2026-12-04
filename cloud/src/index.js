@@ -1,6 +1,7 @@
 import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, lookupPairing, approvePairing, rejectPairing, redeemPairing } from "./auth.js";
 import { loadAccount, commitOperation, listChanges } from "./db.js";
 import { allowRequest } from "./rate-limit.js";
+import { previewStateImport, commitStateImport } from "./import.js";
 
 const json = (value, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 const sharedSettings = ["focusMinutes", "shortBreakMinutes", "longBreakMinutes", "longBreakEvery", "autoStartNext", "dailyGoal", "funWidget"];
@@ -8,10 +9,10 @@ function accountState(state) {
   return { ...state, settings: Object.fromEntries(sharedSettings.map((key) => [key, state.settings[key]])) };
 }
 
-async function bodyOf(request) {
+async function bodyOf(request, maxLength = 256_000) {
   if (!request.headers.get("Content-Type")?.startsWith("application/json")) throw new Error("invalid-content-type");
   const text = await request.text();
-  if (text.length > 256_000) throw new Error("body-too-large");
+  if (new TextEncoder().encode(text).length > maxLength) throw new Error("body-too-large");
   try { return JSON.parse(text); } catch { throw new Error("invalid-json"); }
 }
 
@@ -20,8 +21,8 @@ function failure(error) {
   if (["not-found", "account-not-found"].includes(code)) return json({ error: code }, 404);
   if (code === "pairing-pending") return json({ error: code }, 428);
   if (code === "pairing-locked") return json({ error: code }, 429);
-  if (["deleted", "sync-write-contention", "refresh-token-reused"].includes(code)) return json({ error: code }, 409);
-  if (["invalid-body", "invalid-content-type", "body-too-large", "invalid-json", "invalid-device-name", "invalid-nonce", "invalid-apple-token", "invalid-refresh-token", "expired-refresh-token", "op-id-reused", "invalid-device-code", "invalid-user-code", "pairing-expired", "pairing-already-used"].includes(code)) return json({ error: code }, 400);
+  if (["deleted", "sync-write-contention", "refresh-token-reused", "preview-stale", "import-conflicts"].includes(code)) return json({ error: code }, 409);
+  if (["invalid-body", "invalid-content-type", "body-too-large", "invalid-json", "invalid-device-name", "invalid-nonce", "invalid-apple-token", "invalid-refresh-token", "expired-refresh-token", "op-id-reused", "invalid-device-code", "invalid-user-code", "pairing-expired", "pairing-already-used", "invalid-import", "invalid-import-preview", "import-limit"].includes(code)) return json({ error: code }, 400);
   return json({ error: "internal-error" }, 500);
 }
 
@@ -83,6 +84,16 @@ export function createHandler({ now = Date.now } = {}) {
         const account = await env.DB.prepare("SELECT revision FROM accounts WHERE id = ?").bind(accountId).first();
         const nextRevision = changes.at(-1)?.revision ?? after;
         return json({ changes, nextRevision, hasMore: nextRevision < account.revision, serverNow: time });
+      }
+      if (request.method === "POST" && path === "/v1/import/preview") {
+        if (identity.kind !== "desktop") return json({ error: "desktop-required" }, 403);
+        const body = await bodyOf(request, 12_000_000);
+        return json(await previewStateImport(env.DB, accountId, deviceId, body?.state, time));
+      }
+      if (request.method === "POST" && path === "/v1/import/commit") {
+        if (identity.kind !== "desktop") return json({ error: "desktop-required" }, 403);
+        const body = await bodyOf(request, 12_000_000);
+        return json(await commitStateImport(env.DB, accountId, deviceId, body, time));
       }
       if (request.method === "POST" && path === "/v1/operations") {
         const { operations } = await bodyOf(request);

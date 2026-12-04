@@ -8,4 +8,4 @@
 | A4 实时活动 | 待真机验证 | 当前 iPhone 应用尚未加入 ActivityKit。 |
 | A5 试用发布 | 待准备 | 需要隐私政策、应用内删除账号、App Store Connect 记录及 TestFlight 构建。 |
 
-Worker 已部署到 `https://dsh-todo-cloud.polunzh.workers.dev`，远端 D1 已应用 `0001`–`0004` 迁移。完整双端同步与 TestFlight 尚未验收。
+Worker 已部署到 `https://dsh-todo-cloud.polunzh.workers.dev`，当前版本 `af729c31-74c6-43d2-a7c6-5980662b08f1`，远端 D1 已应用 `0001`–`0005` 迁移。迁移前已获取 D1 Time Travel 书签；Wrangler 迁移命令会自动创建备份。线上健康检查返回 200，未授权导入预览返回 401。完整双端同步与 TestFlight 尚未验收。
