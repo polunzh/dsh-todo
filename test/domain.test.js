@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { emptyState, createTask, toggleTask, recordSession, summary } from "../lib/domain/store.js";
+import { emptyState, createTask, createProject, toggleTask, recordSession, summary } from "../lib/domain/store.js";
 
 test("pure domain applies task, recurrence and session rules to an in-memory state", () => {
   const state = emptyState();
@@ -28,4 +28,16 @@ test("recording an existing session id does not count it twice", () => {
   recordSession(input, opts);
   recordSession(input, opts);
   assert.equal(state.sessions.length, 1);
+});
+
+test("client-provided task ids are retained for offline sync", () => {
+  const state = emptyState();
+  const task = createTask({ id: "offline-task-001", title: "Offline task" }, { state, now: 1_800_000_000_000, today: "2027-01-01" });
+  assert.equal(task.id, "offline-task-001");
+});
+
+test("client-provided project ids are retained for offline sync", () => {
+  const state = emptyState();
+  const project = createProject({ id: "offline-project-001", name: "Work" }, { state, now: 1_800_000_000_000 });
+  assert.equal(project.id, "offline-project-001");
 });
