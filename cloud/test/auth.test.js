@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { getPlatformProxy } from "wrangler";
+import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice } from "../src/auth.js";
+
+async function database() {
+  const platform = await getPlatformProxy({ configPath: "./wrangler.jsonc", persist: false, remoteBindings: false });
+  for (const name of ["0001_initial.sql", "0002_auth.sql"]) {
+    const migration = await readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8");
+    for (const sql of migration.split(";").map((part) => part.trim()).filter(Boolean)) await platform.env.DB.prepare(sql).run();
+  }
+  return platform;
+}
+
+test("Apple login consumes nonce and issues revocable account-scoped tokens", async () => {
+  const platform = await database();
+  try {
+    const db = platform.env.DB;
+    const now = Date.UTC(2026, 11, 4);
+    const nonce = await createNonce(db, now);
+    const verify = async () => ({ sub: "apple-sub-1", nonce });
+    const login = await loginWithApple(db, { identityToken: "signed", nonce, deviceName: "iPhone", now, verify });
+    assert.equal(typeof login.accessToken, "string");
+    assert.equal((await authenticate(db, login.accessToken, now)).accountId, login.accountId);
+    await assert.rejects(loginWithApple(db, { identityToken: "signed", nonce, deviceName: "iPhone", now, verify }), /nonce/);
+    const next = await rotateRefresh(db, login.refreshToken, now + 1000);
+    assert.equal((await authenticate(db, login.accessToken, now + 1000)), null);
+    assert.equal((await authenticate(db, next.accessToken, now + 1000)).accountId, login.accountId);
+    await assert.rejects(rotateRefresh(db, login.refreshToken, now + 2000), /reused/);
+    assert.equal(await authenticate(db, next.accessToken, now + 2000), null);
+    const nonce2 = await createNonce(db, now + 3000);
+    const login2 = await loginWithApple(db, { identityToken: "signed", nonce: nonce2, deviceName: "Second iPhone", now: now + 3000, verify: async () => ({ sub: "apple-sub-1", nonce: nonce2 }) });
+    assert.equal(login2.accountId, login.accountId);
+    await revokeDevice(db, login2.accountId, login2.deviceId, now + 4000);
+    assert.equal(await authenticate(db, login2.accessToken, now + 4000), null);
+  } finally {
+    await platform.dispose();
+  }
+});
