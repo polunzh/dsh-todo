@@ -79,3 +79,24 @@ test("pairing stops when the local backup fails", async () => {
   await assert.rejects(client.startPairing("MacBook"), /backup failed/);
   assert.equal(requested, false);
 });
+
+test("desktop import previews and commits the backed-up local state", async () => {
+  const state = { version: 2, tasks: [], projects: [], sessions: [], settings: {} };
+  const order = [];
+  const client = new CloudSyncClient({
+    credentialStore: { get: () => ({ accountId: "account", deviceId: "desktop", accessToken: "access" }) },
+    ensureBackup: () => { order.push("backup"); },
+    readLocalState: () => state,
+    fetchImpl: async (url, options) => {
+      order.push(url.endsWith("/preview") ? "preview" : "commit");
+      assert.deepEqual(JSON.parse(options.body).state, state);
+      if (url.endsWith("/preview")) return Response.json({ previewToken: "preview-1", local: { tasks: 0 } });
+      assert.equal(JSON.parse(options.body).previewToken, "preview-1");
+      assert.equal(JSON.parse(options.body).mode, "merge");
+      return Response.json({ revision: 1, status: "applied" });
+    },
+  });
+  assert.equal((await client.previewLocalImport()).previewToken, "preview-1");
+  assert.equal((await client.commitLocalImport("preview-1", "merge")).revision, 1);
+  assert.deepEqual(order, ["backup", "preview", "backup", "commit"]);
+});
