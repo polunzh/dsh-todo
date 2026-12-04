@@ -1,5 +1,7 @@
 # dsh-todo 接口契约（实现以本文为准）
 
+云端同步、账号隔离、离线操作和跨端计时见 [云端同步契约](./sync-contract.md)。本文保留插件本机接口约定；当前本机状态由 `lib/store.js` 标准化为版本 2。
+
 三个实现方各自只改自己的文件：
 
 | 谁 | 写哪些文件 |
@@ -13,7 +15,7 @@
 
 ```jsonc
 {
-  "version": 1,
+  "version": 2,
   "tasks": [Task],
   "projects": [Project],
   "sessions": [PomodoroSession],
