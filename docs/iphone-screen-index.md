@@ -1,6 +1,6 @@
 # iPhone 全界面设计图
 
-共 50 个独立界面。可在 [交互式设计集](./design-mockups/iphone-all-screens.html) 按分类逐屏查看。截图为设计图，不代表已实现。认证改为“手机持有身份、电脑配对”后新增 2 屏（设备授权确认、设备管理），设计图待补。
+共 52 个独立界面。可在 [交互式设计集](./design-mockups/iphone-all-screens.html) 按分类逐屏查看。截图为设计图，不代表已实现。
 
 ## 登录与同步（5 屏）
 
@@ -13,8 +13,6 @@
 | 云端同步状态 | 390pt | [PNG](./design-mockups/iphone-screens/cloud-sync.png) |
 | 离线等待同步 | 320pt | [PNG](./design-mockups/iphone-screens/offline.png) |
 | 同步冲突处理 | 390pt | [PNG](./design-mockups/iphone-screens/conflict.png) |
-
-待补两屏：**设备授权确认**（输入 6 位码、显示发起电脑信息、允许/拒绝）与**设备管理**（设备列表、最近活跃、撤销）。
 
 ## 任务管理（16 屏）
 
@@ -90,7 +88,7 @@
 | 宏观建筑分馆导览 | 430pt | [PNG](./design-mockups/iphone-screens/library-map.png) |
 | 分馆专属书库下钻 | 390pt | [PNG](./design-mockups/iphone-screens/library-wing.png) |
 
-## 设置与设备（6 屏）
+## 设置与设备（8 屏）
 
 [查看本组总览](./design-mockups/iphone-screens/_overview-settings.png)
 
@@ -102,3 +100,5 @@
 | 五主题与亮暗模式 | 390pt | [PNG](./design-mockups/iphone-screens/settings-themes.png) |
 | 伴侣与显示策略 | 390pt | [PNG](./design-mockups/iphone-screens/settings-companion.png) |
 | 账号与云端同步 | 390pt | [PNG](./design-mockups/iphone-screens/settings-account.png) |
+| 设备授权确认 | 390pt | [PNG](./design-mockups/iphone-screens/device-approve.png) |
+| 设备管理 | 390pt | [PNG](./design-mockups/iphone-screens/settings-devices.png) |
