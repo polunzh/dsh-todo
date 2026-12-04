@@ -9,7 +9,7 @@ test("sync routes require a device token and bind operations to that device", as
   const platform = await getPlatformProxy({ configPath: "./wrangler.jsonc", persist: false, remoteBindings: false });
   try {
     const db = platform.env.DB;
-    for (const name of ["0001_initial.sql", "0002_auth.sql", "0003_pairing.sql"]) {
+    for (const name of ["0001_initial.sql", "0002_auth.sql", "0003_pairing.sql", "0004_rate_limits.sql"]) {
       const sql = await readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8");
       for (const statement of sql.split(";").map((part) => part.trim()).filter(Boolean)) await db.prepare(statement).run();
     }
@@ -22,6 +22,7 @@ test("sync routes require a device token and bind operations to that device", as
     const headers = { Authorization: `Bearer ${session.accessToken}` };
     const snapshot = await (await call("/v1/snapshot", { headers })).json();
     assert.equal(snapshot.revision, 0);
+    assert.equal(Object.hasOwn(snapshot.state.settings, "theme"), false);
     const badOperation = { opId: "op-1", deviceId: "another-device", baseRevision: 0, kind: "task.create", entityId: "task-1", payload: { title: "Test" } };
     assert.equal((await call("/v1/operations", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ operations: [badOperation] }) })).status, 403);
     const operation = { ...badOperation, deviceId: session.deviceId };
@@ -38,6 +39,10 @@ test("sync routes require a device token and bind operations to that device", as
     assert.equal(typeof paired.accessToken, "string");
     const second = await call("/v1/auth/device/approve", { method: "POST", headers: { Authorization: `Bearer ${paired.accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ userCode: pairing.userCode }) });
     assert.equal(second.status, 403);
+    for (let index = 0; index < 3; index += 1) {
+      assert.equal((await call("/v1/auth/device", { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.1" }, body: JSON.stringify({ deviceName: "MacBook" }) })).status, 200);
+    }
+    assert.equal((await call("/v1/auth/device", { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.1" }, body: JSON.stringify({ deviceName: "MacBook" }) })).status, 429);
   } finally {
     await platform.dispose();
   }

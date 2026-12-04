@@ -1,6 +1,6 @@
 # 云端同步契约 v1
 
-本文是 [现有本机数据契约](./contract.md) 的跨端扩展。账号的任务、项目、专注会话与共享设置以 Worker/D1 为权威状态；iPhone 和 dsh 插件分别登录相同账号并维护本机副本。所有接口走 HTTPS，响应 `Cache-Control: no-store`。
+本文是 [现有本机数据契约](./contract.md) 的跨端扩展。账号的任务、项目、专注会话与共享设置以 Worker/D1 为权威状态；iPhone 用 Apple 登录建立账号，dsh 插件由手机批准后成为已授权设备，两端维护本机副本。所有接口走 HTTPS，响应 `Cache-Control: no-store`。
 
 ## 数据归属与限制
 
@@ -12,9 +12,9 @@ Task、Project、Session 的 `id` 仍是 6–64 位 `[A-Za-z0-9_-]`。手机和�
 
 ## 账号与会话
 
-原生 iPhone 用系统“通过 Apple 登录”，插件在电脑浏览器完成网页登录。Worker 验证 Apple identity token 的签名、issuer、audience、expiry 与请求 nonce，然后映射为同一服务端账号。原生 App ID 和 Web Service ID 的归属关系先在 Apple Developer 账号内实测；没有得到相同稳定身份前，不能上线账号同步。客户端从不自行指定授权账号。
+原生 iPhone 用系统“通过 Apple 登录”。Worker 验证 Apple identity token 的签名、issuer、audience、expiry 与请求 nonce，然后按 `sub` 找到或建立服务端账号。插件申请 6 位配对码，手机登录后输入并批准，插件再换取自己的设备凭证。客户端从不自行指定授权账号。
 
-登录成功返回短期访问凭证和可轮换的设备续期凭证。数据库只保存续期凭证的哈希、设备 ID、有效期及撤销时间；iPhone 把凭证放 Keychain，插件放权限受限的本机文件。所有业务请求从已验证凭证取得 `accountId`。撤销设备后续期立即失效，短期访问凭证也必须通过服务端会话状态校验。账号删除撤销所有设备并删除账号数据、操作记录及凭证。
+登录成功返回 30 分钟访问凭证和可轮换的设备续期凭证。数据库只保存凭证哈希、设备 ID、有效期及撤销时间；iPhone 与 macOS 插件分别把凭证放 Keychain。所有业务请求从已验证凭证取得 `accountId`。撤销设备后访问和续期立即失效；旧续期凭证复用会撤销该设备。账号删除清除账号数据、操作记录及凭证。
 
 ## 同步接口
 
@@ -22,6 +22,12 @@ Task、Project、Session 的 `id` 仍是 6–64 位 `[A-Za-z0-9_-]`。手机和�
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
+| `POST` | `/v1/auth/nonce` | 签发一次性 Apple 登录 nonce。 |
+| `POST` | `/v1/auth/apple` | iPhone 提交 Apple identity token、nonce 与设备名称，取得设备凭证。 |
+| `POST` | `/v1/auth/device` | 电脑申请配对码，返回 6 位 `userCode` 与高熵 `deviceCode`。 |
+| `POST` | `/v1/auth/device/approve` | 已登录手机批准 6 位码。 |
+| `POST` | `/v1/auth/token` | 电脑用 `deviceCode` 换取设备凭证。 |
+| `POST` | `/v1/auth/refresh` | 轮换续期凭证。 |
 | `GET` | `/v1/snapshot` | 返回 `{ revision, state, timer, serverNow }`；`state` 只含账号字段。 |
 | `GET` | `/v1/changes?after=<revision>&limit=<n>` | 返回按修订号升序的变更及 `nextRevision`、`hasMore`；客户端逐页拉至最新。 |
 | `POST` | `/v1/operations` | 提交有序操作数组；按数组顺序返回每个操作的结果。 |

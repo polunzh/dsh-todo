@@ -19,6 +19,7 @@ test("Apple login consumes nonce and issues revocable account-scoped tokens", as
     const db = platform.env.DB;
     const now = Date.UTC(2026, 11, 4);
     const nonce = await createNonce(db, now);
+    await assert.rejects(loginWithApple(db, { identityToken: "invalid", nonce, deviceName: "iPhone", now, verify: async () => { throw new Error("bad signature"); } }), /invalid-apple-token/);
     const verify = async () => ({ sub: "apple-sub-1", nonce });
     const login = await loginWithApple(db, { identityToken: "signed", nonce, deviceName: "iPhone", now, verify });
     assert.equal(typeof login.accessToken, "string");

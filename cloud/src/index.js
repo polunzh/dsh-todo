@@ -1,7 +1,12 @@
 import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, approvePairing, redeemPairing } from "./auth.js";
 import { loadAccount, commitOperation, listChanges } from "./db.js";
+import { allowRequest } from "./rate-limit.js";
 
 const json = (value, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
+const sharedSettings = ["focusMinutes", "shortBreakMinutes", "longBreakMinutes", "longBreakEvery", "autoStartNext", "dailyGoal", "funWidget"];
+function accountState(state) {
+  return { ...state, settings: Object.fromEntries(sharedSettings.map((key) => [key, state.settings[key]])) };
+}
 
 async function bodyOf(request) {
   if (!request.headers.get("Content-Type")?.startsWith("application/json")) throw new Error("invalid-content-type");
@@ -27,14 +32,28 @@ export function createHandler({ now = Date.now } = {}) {
     try {
       if (request.method === "GET" && path === "/health") return json({ ok: true, service: "dsh-todo-cloud" });
       if (!env?.DB) return json({ error: "service-unavailable" }, 503);
-      if (request.method === "POST" && path === "/v1/auth/nonce") return json({ nonce: await createNonce(env.DB, time), expiresIn: 600 });
+      const allowed = (scope, maximum) => allowRequest(env.DB, scope, request.headers.get("CF-Connecting-IP") ?? "local", time, maximum);
+      if (request.method === "POST" && path === "/v1/auth/nonce") {
+        if (!await allowed("nonce", 10)) return json({ error: "rate-limited" }, 429);
+        return json({ nonce: await createNonce(env.DB, time), expiresIn: 600 });
+      }
       if (request.method === "POST" && path === "/v1/auth/apple") {
+        if (!await allowed("apple", 10)) return json({ error: "rate-limited" }, 429);
         if (!env.APPLE_APP_ID) return json({ error: "service-unavailable" }, 503);
         return json(await loginWithApple(env.DB, { ...await bodyOf(request), audience: env.APPLE_APP_ID, now: time }));
       }
-      if (request.method === "POST" && path === "/v1/auth/refresh") return json(await rotateRefresh(env.DB, (await bodyOf(request)).refreshToken, time));
-      if (request.method === "POST" && path === "/v1/auth/device") return json(await createPairing(env.DB, (await bodyOf(request)).deviceName, time));
-      if (request.method === "POST" && path === "/v1/auth/token") return json(await redeemPairing(env.DB, (await bodyOf(request)).deviceCode, time));
+      if (request.method === "POST" && path === "/v1/auth/refresh") {
+        if (!await allowed("refresh", 20)) return json({ error: "rate-limited" }, 429);
+        return json(await rotateRefresh(env.DB, (await bodyOf(request)).refreshToken, time));
+      }
+      if (request.method === "POST" && path === "/v1/auth/device") {
+        if (!await allowed("device", 3)) return json({ error: "rate-limited" }, 429);
+        return json(await createPairing(env.DB, (await bodyOf(request)).deviceName, time));
+      }
+      if (request.method === "POST" && path === "/v1/auth/token") {
+        if (!await allowed("token", 30)) return json({ error: "rate-limited" }, 429);
+        return json(await redeemPairing(env.DB, (await bodyOf(request)).deviceCode, time));
+      }
 
       const token = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get("Authorization") ?? "")?.[1];
       const identity = token && await authenticate(env.DB, token, time);
@@ -46,7 +65,7 @@ export function createHandler({ now = Date.now } = {}) {
       }
       if (request.method === "GET" && path === "/v1/snapshot") {
         const account = await loadAccount(env.DB, accountId);
-        return account ? json({ revision: account.revision, state: account.state, timer: account.timer, serverNow: time }) : json({ error: "account-not-found" }, 404);
+        return account ? json({ revision: account.revision, state: accountState(account.state), timer: account.timer, serverNow: time }) : json({ error: "account-not-found" }, 404);
       }
       if (request.method === "GET" && path === "/v1/changes") {
         const after = Number(searchParams.get("after"));
@@ -70,7 +89,7 @@ export function createHandler({ now = Date.now } = {}) {
       }
       if (request.method === "GET" && path === "/v1/export") {
         const account = await loadAccount(env.DB, accountId);
-        return account ? json({ version: 2, ...account.state }) : json({ error: "account-not-found" }, 404);
+        return account ? json({ ...accountState(account.state), version: 2 }) : json({ error: "account-not-found" }, 404);
       }
       if (request.method === "GET" && path === "/v1/devices") {
         const rows = await env.DB.prepare("SELECT id, name, created_at, last_seen_at FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at")

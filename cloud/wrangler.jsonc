@@ -3,6 +3,9 @@
   "name": "dsh-todo-cloud",
   "main": "src/index.js",
   "compatibility_date": "2026-12-04",
+  "vars": {
+    "APPLE_APP_ID": "com.polunzh.dshtodo"
+  },
   "d1_databases": [
     {
       "binding": "DB",

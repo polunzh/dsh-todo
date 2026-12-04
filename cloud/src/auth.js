@@ -32,6 +32,7 @@ export async function verifyAppleIdentityToken(identityToken, audience) {
 
 export async function createNonce(db, now = Date.now()) {
   const nonce = randomToken();
+  await db.prepare("DELETE FROM login_nonces WHERE expires_at <= ?").bind(now).run();
   await db.prepare("INSERT INTO login_nonces (nonce_hash, expires_at) VALUES (?, ?)")
     .bind(await hash(nonce), now + NONCE_LIFETIME).run();
   return nonce;
@@ -55,7 +56,12 @@ async function issueTokens(db, accountId, deviceId, deviceName, now) {
 
 export async function loginWithApple(db, { identityToken, nonce, deviceName, audience, now = Date.now(), verify = (token) => verifyAppleIdentityToken(token, audience) }) {
   if (typeof deviceName !== "string" || !deviceName.trim() || deviceName.length > 80) throw new Error("invalid-device-name");
-  const claims = await verify(identityToken);
+  let claims;
+  try {
+    claims = await verify(identityToken);
+  } catch {
+    throw new Error("invalid-apple-token");
+  }
   if (claims?.nonce !== nonce || typeof claims?.sub !== "string" || !claims.sub) throw new Error("invalid-nonce");
   await consumeNonce(db, nonce, now);
   let account = await db.prepare("SELECT id FROM accounts WHERE apple_subject = ?").bind(claims.sub).first();
@@ -82,6 +88,7 @@ export async function authenticate(db, accessToken, now = Date.now()) {
 export async function rotateRefresh(db, refreshToken, now = Date.now()) {
   if (typeof refreshToken !== "string" || !/^[a-f0-9]{64}$/.test(refreshToken)) throw new Error("invalid-refresh-token");
   const priorHash = await hash(refreshToken);
+  await db.prepare("DELETE FROM used_refresh_tokens WHERE expires_at <= ?").bind(now).run();
   const row = await db.prepare("SELECT account_id, id, expires_at FROM devices WHERE refresh_hash = ? AND revoked_at IS NULL")
     .bind(priorHash).first();
   if (!row) {
