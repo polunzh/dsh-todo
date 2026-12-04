@@ -27,6 +27,7 @@ Task、Project、Session 的 `id` 仍是 6–64 位 `[A-Za-z0-9_-]`。手机和�
 | `POST` | `/v1/auth/device` | 电脑申请配对码，返回 6 位 `userCode` 与高熵 `deviceCode`。 |
 | `POST` | `/v1/auth/device/lookup` | 手机用 6 位码预览申请设备名称和过期时间。 |
 | `POST` | `/v1/auth/device/approve` | 已登录手机批准 6 位码。 |
+| `POST` | `/v1/auth/device/reject` | 已登录手机拒绝申请，配对码立即失效。 |
 | `POST` | `/v1/auth/token` | 电脑用 `deviceCode` 换取设备凭证。 |
 | `POST` | `/v1/auth/refresh` | 轮换续期凭证。 |
 | `GET` | `/v1/snapshot` | 返回 `{ revision, state, timer, serverNow }`；`state` 只含账号字段。 |

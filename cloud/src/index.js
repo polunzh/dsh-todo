@@ -1,4 +1,4 @@
-import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, lookupPairing, approvePairing, redeemPairing } from "./auth.js";
+import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, lookupPairing, approvePairing, rejectPairing, redeemPairing } from "./auth.js";
 import { loadAccount, commitOperation, listChanges } from "./db.js";
 import { allowRequest } from "./rate-limit.js";
 
@@ -67,6 +67,10 @@ export function createHandler({ now = Date.now } = {}) {
         if (identity.kind !== "phone") return json({ error: "phone-required" }, 403);
         return json(await approvePairing(env.DB, accountId, (await bodyOf(request)).userCode, time));
       }
+      if (request.method === "POST" && path === "/v1/auth/device/reject") {
+        if (identity.kind !== "phone") return json({ error: "phone-required" }, 403);
+        return json(await rejectPairing(env.DB, accountId, (await bodyOf(request)).userCode, time));
+      }
       if (request.method === "GET" && path === "/v1/snapshot") {
         const account = await loadAccount(env.DB, accountId);
         return account ? json({ revision: account.revision, state: accountState(account.state), timer: account.timer, serverNow: time }) : json({ error: "account-not-found" }, 404);
@@ -96,9 +100,9 @@ export function createHandler({ now = Date.now } = {}) {
         return account ? json({ ...accountState(account.state), version: 2 }) : json({ error: "account-not-found" }, 404);
       }
       if (request.method === "GET" && path === "/v1/devices") {
-        const rows = await env.DB.prepare("SELECT id, name, created_at, last_seen_at FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at")
+        const rows = await env.DB.prepare("SELECT id, name, kind, created_at, last_seen_at FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at")
           .bind(accountId).all();
-        return json({ devices: rows.results.map(({ id, name, created_at, last_seen_at }) => ({ id, name, createdAt: created_at, lastSeenAt: last_seen_at })) });
+        return json({ devices: rows.results.map(({ id, name, kind, created_at, last_seen_at }) => ({ id, name, kind, createdAt: created_at, lastSeenAt: last_seen_at })) });
       }
       const devicePath = /^\/v1\/devices\/([a-f0-9-]{36})$/.exec(path);
       if (request.method === "DELETE" && devicePath) {

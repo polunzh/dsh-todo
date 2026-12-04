@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getPlatformProxy } from "wrangler";
-import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, lookupPairing, approvePairing, redeemPairing } from "../src/auth.js";
+import { createNonce, loginWithApple, authenticate, rotateRefresh, revokeDevice, createPairing, lookupPairing, approvePairing, rejectPairing, redeemPairing } from "../src/auth.js";
 
 async function database() {
   const platform = await getPlatformProxy({ configPath: "./wrangler.jsonc", persist: false, remoteBindings: false });
@@ -58,5 +58,8 @@ test("desktop pairing needs phone approval and can be redeemed once", async () =
     await assert.rejects(redeemPairing(db, pair.deviceCode, now + 2000), /already-used/);
     const expired = await createPairing(db, "Old Mac", now);
     await assert.rejects(approvePairing(db, phone.accountId, expired.userCode, now + 601_000), /expired/);
+    const rejected = await createPairing(db, "Unknown Mac", now);
+    await rejectPairing(db, phone.accountId, rejected.userCode, now);
+    await assert.rejects(redeemPairing(db, rejected.deviceCode, now + 1000), /already-used/);
   } finally { await platform.dispose(); }
 });

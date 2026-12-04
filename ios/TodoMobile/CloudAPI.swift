@@ -60,6 +60,19 @@ struct OperationReply: Decodable, Sendable {
     let results: [Result]
 }
 
+struct PairingPreview: Decodable, Sendable {
+    let deviceName: String
+    let expiresIn: Int
+}
+
+struct AuthorizedDevice: Decodable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let kind: String
+    let createdAt: Double
+    let lastSeenAt: Double
+}
+
 struct CloudAPI {
     private let baseURL = URL(string: "https://dsh-todo-cloud.polunzh.workers.dev")!
 
@@ -91,6 +104,31 @@ struct CloudAPI {
         struct Body: Encodable { let operations: [PendingOperation] }
         return try await call("/v1/operations", method: "POST", bearer: accessToken,
                               body: JSONEncoder().encode(Body(operations: [operation])))
+    }
+
+    func devices(accessToken: String) async throws -> [AuthorizedDevice] {
+        struct Reply: Decodable { let devices: [AuthorizedDevice] }
+        let reply: Reply = try await call("/v1/devices", bearer: accessToken)
+        return reply.devices
+    }
+
+    func lookupPairing(_ code: String, accessToken: String) async throws -> PairingPreview {
+        struct Body: Encodable { let userCode: String }
+        return try await call("/v1/auth/device/lookup", method: "POST", bearer: accessToken,
+                              body: JSONEncoder().encode(Body(userCode: code)))
+    }
+
+    func decidePairing(_ code: String, approve: Bool, accessToken: String) async throws {
+        struct Body: Encodable { let userCode: String }
+        struct Reply: Decodable { let approved: Bool?; let rejected: Bool? }
+        let path = approve ? "/v1/auth/device/approve" : "/v1/auth/device/reject"
+        let _: Reply = try await call(path, method: "POST", bearer: accessToken,
+                                      body: JSONEncoder().encode(Body(userCode: code)))
+    }
+
+    func revokeDevice(_ id: String, accessToken: String) async throws {
+        struct Reply: Decodable { let revoked: Bool }
+        let _: Reply = try await call("/v1/devices/\(id)", method: "DELETE", bearer: accessToken)
     }
 
     private func call<T: Decodable>(

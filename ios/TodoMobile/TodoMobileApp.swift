@@ -241,7 +241,11 @@ private struct MoreView: View {
                 }
             }
             Section("账号") {
-                Label("设备", systemImage: "iphone.gen3")
+                NavigationLink {
+                    DevicesView(session: session)
+                } label: {
+                    Label("设备", systemImage: "iphone.gen3")
+                }
                 Button("检查同步") { Task { await session.loadSnapshot() } }
                 Button("退出登录", role: .destructive) { session.signOut() }
             }

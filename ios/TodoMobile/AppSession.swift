@@ -8,15 +8,18 @@ final class AppSession {
     private var credentials = KeychainStore.read()
     private var cache = LocalCache()
     private var syncRequested = false
+    private var refreshTask: Task<Credentials, Error>?
 
     var nonce: String?
     var tasks: [CloudTask] = []
     var revision = 0
     var pendingCount = 0
+    var devices: [AuthorizedDevice] = []
     var isLoading = false
     var message: String?
 
     var isSignedIn: Bool { credentials != nil }
+    var currentDeviceId: String? { credentials?.deviceId }
 
     init() {
         if let credentials, let url = try? LocalCache.url(for: credentials.accountId) {
@@ -123,11 +126,17 @@ final class AppSession {
     }
 
     private func refreshedCredentials() async throws -> Credentials {
+        if let refreshTask { return try await refreshTask.value }
         let current = try await validCredentials()
-        let next = try await api.refresh(current.refreshToken)
-        try KeychainStore.save(next)
-        credentials = next
-        return next
+        let task = Task {
+            let next = try await api.refresh(current.refreshToken)
+            try KeychainStore.save(next)
+            credentials = next
+            return next
+        }
+        refreshTask = task
+        defer { refreshTask = nil }
+        return try await task.value
     }
 
     private func submit(_ operation: PendingOperation) async throws -> OperationReply {
@@ -182,6 +191,53 @@ final class AppSession {
 
     func loadSnapshot() async { await sync() }
 
+    func loadDevices() async {
+        do {
+            let current = try await validCredentials()
+            do {
+                devices = try await api.devices(accessToken: current.accessToken)
+            } catch CloudError.unauthorized {
+                devices = try await api.devices(accessToken: (try await refreshedCredentials()).accessToken)
+            }
+        } catch {
+            message = String(localized: "加载设备失败")
+        }
+    }
+
+    func lookupPairingCode(_ code: String) async throws -> PairingPreview {
+        let current = try await validCredentials()
+        do {
+            return try await api.lookupPairing(code, accessToken: current.accessToken)
+        } catch CloudError.unauthorized {
+            return try await api.lookupPairing(code, accessToken: (try await refreshedCredentials()).accessToken)
+        }
+    }
+
+    func decidePairingCode(_ code: String, approve: Bool) async throws {
+        let current = try await validCredentials()
+        do {
+            try await api.decidePairing(code, approve: approve, accessToken: current.accessToken)
+        } catch CloudError.unauthorized {
+            try await api.decidePairing(code, approve: approve, accessToken: (try await refreshedCredentials()).accessToken)
+        }
+        await loadDevices()
+    }
+
+    func revokeDevice(_ id: String) async {
+        do {
+            let current = try await validCredentials()
+            do {
+                try await api.revokeDevice(id, accessToken: current.accessToken)
+            } catch CloudError.unauthorized {
+                try await api.revokeDevice(id, accessToken: (try await refreshedCredentials()).accessToken)
+            }
+            if id == current.deviceId { signOut() }
+            else { await loadDevices() }
+        } catch {
+            message = String(localized: "撤销失败，请重试")
+        }
+    }
+
     func signOut() {
         KeychainStore.remove()
         credentials = nil
@@ -189,6 +245,7 @@ final class AppSession {
         tasks = []
         revision = 0
         pendingCount = 0
+        devices = []
         nonce = nil
         message = nil
     }
