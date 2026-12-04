@@ -2,8 +2,12 @@ import Foundation
 
 enum CloudError: Error {
     case unauthorized
-    case server(Int)
+    case server(Int, String?)
     case invalidResponse
+}
+
+private struct CloudErrorReply: Decodable {
+    let error: String
 }
 
 struct Credentials: Codable, Sendable {
@@ -155,7 +159,10 @@ struct CloudAPI {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let response = response as? HTTPURLResponse else { throw CloudError.invalidResponse }
         if response.statusCode == 401 { throw CloudError.unauthorized }
-        guard (200..<300).contains(response.statusCode) else { throw CloudError.server(response.statusCode) }
+        guard (200..<300).contains(response.statusCode) else {
+            let code = try? JSONDecoder().decode(CloudErrorReply.self, from: data).error
+            throw CloudError.server(response.statusCode, code)
+        }
         return try JSONDecoder().decode(T.self, from: data)
     }
 }

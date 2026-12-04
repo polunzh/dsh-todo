@@ -10,6 +10,8 @@ Runs entirely local: tasks, projects, settings, and Pomodoro sessions are saved 
 
 Starting phone pairing creates a private, byte-for-byte backup of the current `state.json` in the local `backups` folder before requesting a pairing code. Cloud import still requires a separate confirmation.
 
+The iPhone app is under development. Its current build supports Apple sign-in, basic tasks, and device approval; it retries sync when reopened and once a minute while active.
+
 ## Interface
 
 Studio Vivid green is the default brand accent. Five persistent themes—Studio Vivid, Deep Teal Professional, Warm Orange Energy, Navy Blue Composure, and Rose Warm Gray—share the same semantic priority colors, 4/8 spacing rhythm, radii, elevation, light/dark parity, and persistent right-side context rail.

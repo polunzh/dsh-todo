@@ -11,6 +11,7 @@ struct TodoMobileApp: App {
 }
 
 private struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var session = AppSession()
 
     var body: some View {
@@ -22,6 +23,17 @@ private struct RootView: View {
             }
         }
         .task { await session.resume() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await session.resume() } }
+        }
+        .task(id: session.isSignedIn) {
+            guard session.isSignedIn else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                if Task.isCancelled { break }
+                if scenePhase == .active { await session.sync() }
+            }
+        }
     }
 
     private var mainTabs: some View {
@@ -82,8 +94,13 @@ private struct SignInView: View {
                         return
                     }
                     Task { await session.signIn(identityToken: token) }
-                case .failure:
-                    session.message = "登录失败，请重试"
+                case .failure(let error):
+                    #if DEBUG
+                    let value = error as NSError
+                    session.message = "\(String(localized: "登录失败，请重试")) (Apple \(value.code))"
+                    #else
+                    session.message = String(localized: "登录失败，请重试")
+                    #endif
                 }
             }
             .frame(height: 52)

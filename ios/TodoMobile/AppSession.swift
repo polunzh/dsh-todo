@@ -30,11 +30,11 @@ final class AppSession {
         }
     }
 
-    func prepareNonce() async {
+    func prepareNonce(clearMessage: Bool = true) async {
         guard nonce == nil else { return }
         do {
             nonce = try await api.nonce()
-            message = nil
+            if clearMessage { message = nil }
         } catch {
             message = String(localized: "连接失败，请重试")
         }
@@ -60,9 +60,24 @@ final class AppSession {
             await sync()
         } catch {
             self.nonce = nil
-            message = String(localized: "登录失败，请重试")
-            await prepareNonce()
+            message = signInFailureMessage(for: error)
+            await prepareNonce(clearMessage: false)
         }
+    }
+
+    private func signInFailureMessage(for error: Error) -> String {
+        let generic = String(localized: "登录失败，请重试")
+        #if DEBUG
+        switch error {
+        case CloudError.server(let status, let code): return "\(generic) (HTTP \(status), \(code ?? "unknown"))"
+        case CloudError.unauthorized: return "\(generic) (HTTP 401)"
+        default:
+            let value = error as NSError
+            return "\(generic) (\(value.domain) \(value.code))"
+        }
+        #else
+        return generic
+        #endif
     }
 
     func resume() async {
